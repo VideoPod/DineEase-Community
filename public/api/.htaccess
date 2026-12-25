@@ -1,0 +1,10 @@
+<IfModule mod_authz_core.c>
+  <FilesMatch "\.(json|lock|tmp)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <FilesMatch "\.(json|lock|tmp)$">
+    Deny from all
+  </FilesMatch>
+</IfModule>
