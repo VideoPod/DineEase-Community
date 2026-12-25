@@ -1,4 +1,4 @@
-import { DEFAULT_HOST_PIN, DEFAULT_SECTIONS, type AppState, type Venue } from '../types'
+import { DEFAULT_SECTIONS, type AppState, type Venue } from '../types'
 
 const DEMO_PHONES: Record<string, string> = {
   res_1: '(920) 555-0101',
@@ -22,12 +22,7 @@ function normalizeVenue(venue: Venue): Venue {
   const sections = Array.from(
     new Set([...(venue.sections?.length ? venue.sections : DEFAULT_SECTIONS), ...tableSections]),
   )
-  const hostPin =
-    typeof venue.hostPin === 'string' && /^\d{4}$/.test(venue.hostPin)
-      ? venue.hostPin
-      : venue.hostPin === undefined && venue.defaultPinHint === undefined
-        ? DEFAULT_HOST_PIN
-        : ''
+  const hostPin = typeof venue.hostPin === 'string' && /^\d{4}$/.test(venue.hostPin) ? venue.hostPin : ''
   return {
     ...venue,
     hostPin,

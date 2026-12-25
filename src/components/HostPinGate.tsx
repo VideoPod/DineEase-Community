@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { isFourDigitPin, isHostUnlocked } from '../lib/hostPin'
 import { useStore } from '../lib/store'
-import { DEFAULT_HOST_PIN, type Venue } from '../types'
+import { type Venue } from '../types'
 
 const HostLockContext = createContext<() => void>(() => undefined)
 
@@ -34,27 +34,20 @@ export function HostPinGate({ venue, children }: { venue: Venue; children: React
       return
     }
     setSaving(true)
-    const ok = await unlockHostDashboard(venue.id, pin)
+    const result = await unlockHostDashboard(venue.id, pin)
     setSaving(false)
-    if (!ok) {
-      setError('That PIN does not match this venue.')
+    if (!result.ok) {
+      setError(result.error || 'That PIN does not match this venue.')
       return
     }
     setUnlocked(true)
   }
-
-  const showDefaultHint = venue.hostPin === DEFAULT_HOST_PIN || venue.defaultPinHint === true
 
   return (
     <div className="mx-auto max-w-md rounded-3xl bg-white p-6 shadow-sm">
       <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">Host stand</p>
       <h1 className="mt-2 text-2xl font-extrabold">{venue.name}</h1>
       <p className="mt-2 text-sm text-slate-500">Enter the 4-digit PIN to open this venue dashboard.</p>
-      {showDefaultHint ? (
-        <p className="mt-3 rounded-2xl bg-[#F8F9FC] px-3 py-2 text-sm text-slate-600">
-          Default demo PIN: 1234 — change anytime in Menu & Hours
-        </p>
-      ) : null}
       <label className="mt-4 block text-sm font-semibold">
         Host PIN
         <input

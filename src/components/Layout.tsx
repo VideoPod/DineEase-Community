@@ -60,6 +60,11 @@ export function Layout() {
           </a>
         </p>
         <p>DineEase is powered by Real Wisconsin Website Design • Green Bay, WI</p>
+        <p>
+          <NavLink to="/admin" className="font-semibold text-[#003EF7]">
+            Owner Admin
+          </NavLink>
+        </p>
       </footer>
 
       <nav className="app-chrome no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur safe-bottom">

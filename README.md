@@ -12,11 +12,13 @@ There is **no monthly fee** and **no MySQL database**. The Community Edition run
 
 - Online reservations with 30-minute seating slots and confirmation codes
 - Walk-in waitlist with live queue position and wait estimates
-- 4-digit Host Stand PIN (demo default `1234`)
+- 4-digit Host Stand PIN for each venue
 - Phone bookings, walk-ins, and one-tap SMS/Call guest links
 - Editable floor plan, table sections, and blackout dates
 - Menu, hours, Packers Game Day Mode, and Friday Fish Fry Mode
 - Printable table QR kit and host-stand poster
+- Free restaurant signup form with business owner and project manager contacts
+- Owner Admin panel for incoming signups, venue setup, and guest/host URLs
 - Zero-setup PHP + JSON backend, with automatic `localStorage` fallback when PHP is not running
 
 ## Community Edition & The Socrates Challenge™
@@ -40,7 +42,7 @@ The app ships with Green Bay sample venues, menus, reservations, and waitlist pa
 - The Sardine Can
 - Dead Head Bar & Grill
 
-Sample guest names and contact details are fictional demo data. Demo venues use host PIN `1234`.
+Sample guest names and contact details are fictional demo data. Change each venue host PIN in Menu & Hours after unlocking.
 
 ## 5-minute 20i / PHP shared-hosting install
 
@@ -51,14 +53,18 @@ Sample guest names and contact details are fictional demo data. Demo venues use 
    npm run build
    ```
 
-2. **Upload the contents of `dist/`** into `public_html` on 20i (or the site root on another PHP host). Keep these together:
+2. **Upload the contents of `dist/`** into `public_html` on 20i, or unzip the 20i deploy package into `public_html/dineease`. Keep these together:
 
    - `index.html` and `assets/`
    - `.htaccess`
    - `api/state.php`
+   - `api/signup.php`
    - `api/store/.htaccess`
+   - `api/store/load-owner-config.php`
+   - `api/store/owner-config.example.php`
+   - `api/store/seed-state.json`
 
-3. **Make the store folder writable** so PHP can save `api/store/dineease-state.json`:
+3. **Make the store folder writable** so PHP can save `api/store/dineease-state.json` and `api/store/signups.json`:
 
    ```bash
    chmod 755 api/store
@@ -70,9 +76,32 @@ The PHP API keeps guest names, phone numbers, emails, confirmation codes, and ho
 
 Root `.htaccess` redirects HTTP to HTTPS, sends clean URLs such as `/venue/krolls-east` back to the single-page app, and leaves `/api/` plus real files alone. `api/store/.htaccess` denies direct web access to the JSON store.
 
+### Free restaurant signup and Owner Admin
+
+Restaurants can request DineEase from **Get DineEase Free for Your Restaurant** (`/signup`). The form collects:
+
+1. **Business Owner:** name, phone, and email (required)
+2. **Project Manager / Point of Contact:** name, phone, and email, or **Same as Business Owner**
+
+`api/signup.php` saves each request to `api/store/signups.json`, rate-limits repeat posts, and emails both contacts to `DINEEASE_NOTIFY_EMAIL`. If PHP is not running, the same signup is kept in the browser with `localStorage`.
+
+Open **Owner Admin** in the footer (`/admin`). On PHP hosting, `/admin` sends the entered code to `api/signup.php` in the `X-Owner-Key` header and unlocks only when the server returns success. Incoming signup cards show both contacts with tap-to-call and email links. **Approve & Prefill Venue** copies the restaurant into **+ Add New Venue**. Adding or removing a venue on PHP hosting requires the owner key; each venue’s Host Stand PIN still protects that venue’s dashboard.
+
+Keep the owner code and notification inbox out of Git and out of the browser bundle. Copy `api/store/owner-config.example.php` to `api/store/owner-config.php` on the server and set:
+
+```php
+<?php
+$OWNER_CODE = 'choose-a-private-owner-code';
+$NOTIFY_EMAIL = 'owner@example.com';
+```
+
+`api/signup.php` and `api/state.php` load that file when it exists. Until it exists, the public fallbacks are `CHANGE-ME-BEFORE-LIVE` and `owner@example.com`, and Owner Admin requests are refused with a message to create `api/store/owner-config.php`. `owner-config.php` is gitignored. Direct web access to `api/store/` is denied by `.htaccess`.
+
+When PHP is not running, `/admin` uses a browser-local demo passphrase stored only in that browser’s `localStorage`.
+
 ### Host PIN on PHP hosting
 
-Each venue dashboard asks for its 4-digit host PIN (demo default `1234`). Change the PIN in Menu & Hours after unlocking. The PHP API checks that PIN before returning guest details or accepting host edits.
+Each venue dashboard asks for its 4-digit host PIN. Change the PIN in Menu & Hours after unlocking. The PHP API checks that PIN before returning guest details or accepting host edits.
 
 ## Local development
 

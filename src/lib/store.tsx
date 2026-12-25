@@ -31,6 +31,8 @@ import {
   phpCancelWaitlist,
   phpCreateReservation,
   phpJoinWaitlist,
+  phpAddVenue,
+  phpDeleteVenue,
   phpLookupBooking,
   phpLookupWaitlist,
   readGuestBooking,
@@ -41,7 +43,9 @@ import {
   saveLocalState,
   savePhpState,
   unlockPhpHost,
+  type OwnerVenueInput,
 } from './storage'
+import { readOwnerKey } from './owner'
 
 type StoreValue = {
   ready: boolean
@@ -51,7 +55,9 @@ type StoreValue = {
   venueBySlug: (slug: string) => Venue | undefined
   venueById: (id: string) => Venue | undefined
   updateVenue: (venueId: string, patch: Partial<Venue>) => Promise<void>
-  addVenue: (input: { name: string; address: string; tagline: string }) => Promise<Venue>
+  addVenue: (input: OwnerVenueInput) => Promise<Venue>
+  deleteVenue: (venueId: string) => Promise<void>
+  refreshState: () => Promise<void>
   setMenu: (venueId: string, menu: MenuCategory[]) => Promise<void>
   createReservation: (input: Omit<Reservation, 'id' | 'code' | 'status' | 'createdAt'> & { status?: ReservationStatus; website?: string }) => Promise<Reservation>
   updateReservation: (id: string, patch: Partial<Reservation>) => Promise<void>
@@ -62,7 +68,7 @@ type StoreValue = {
   cycleTable: (venueId: string, tableId: string) => Promise<void>
   seatWaitlistAtTable: (venueId: string, tableId: string, waitlistId: string) => Promise<void>
   promoteWaitlist: (waitlistId: string) => Promise<Reservation | undefined>
-  unlockHostDashboard: (venueId: string, pin: string) => Promise<boolean>
+  unlockHostDashboard: (venueId: string, pin: string) => Promise<{ ok: boolean; error?: string }>
   lockHostDashboard: (venueId: string) => Promise<void>
   lookupReservation: (code: string) => Promise<Reservation | undefined>
   lookupWaitlistEntry: (id: string) => Promise<WaitlistEntry | undefined>
@@ -181,23 +187,69 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })
         if (patch.hostPin) unlockHost(venueId, patch.hostPin)
       },
-      addVenue: async ({ name, address, tagline }) => {
-        const slugBase = slugify(name) || 'new-venue'
+      refreshState: async () => {
+        const loaded = await loadState(modeRef.current)
+        setState(loaded)
+        stateRef.current = loaded
+      },
+      addVenue: async ({ name, address, tagline, city, phone, hostPin, tableCount }) => {
+        const venueName = name.trim()
+        const venueAddress = (address || '').trim() || city?.trim() || 'Green Bay, WI'
+        const venueTagline = (tagline || '').trim() || 'Neighborhood dining'
+        const venueCity = (city || '').trim() || 'Green Bay, WI'
+        const pin = /^\d{4}$/.test(hostPin || '') ? (hostPin as string) : DEFAULT_HOST_PIN
+        if (modeRef.current === 'php') {
+          if (!readOwnerKey()) throw new Error('Owner key required to add a venue')
+          const created = await phpAddVenue({
+            name: venueName,
+            address: venueAddress,
+            tagline: venueTagline,
+            city: venueCity,
+            phone: phone || '',
+            hostPin: pin,
+            tableCount: tableCount || 8,
+          })
+          const loaded = await loadState('php')
+          setState(loaded)
+          stateRef.current = loaded
+          return created
+        }
+        const slugBase = slugify(venueName) || 'new-venue'
         let slug = slugBase
         let n = 2
         while (stateRef.current.venues.some((v) => v.slug === slug)) {
           slug = `${slugBase}-${n}`
           n += 1
         }
+        const count = tableCount && tableCount > 0 ? Math.min(40, tableCount) : 4
+        const tables =
+          tableCount && tableCount > 0
+            ? Array.from({ length: count }, (_, index) => {
+                const i = index + 1
+                const section = i <= Math.ceil(count * 0.6) ? 'Main Dining' : 'Bar & Lounge'
+                return {
+                  id: uid('tbl'),
+                  name: `${section === 'Main Dining' ? 'M' : 'B'}${i}`,
+                  seats: i % 3 === 0 ? 2 : 4,
+                  section,
+                  status: 'available' as const,
+                }
+              })
+            : [
+                { id: uid('tbl'), name: 'M1', seats: 4, section: 'Main Dining', status: 'available' as const },
+                { id: uid('tbl'), name: 'M2', seats: 2, section: 'Main Dining', status: 'available' as const },
+                { id: uid('tbl'), name: 'B1', seats: 4, section: 'Bar & Lounge', status: 'available' as const },
+                { id: uid('tbl'), name: 'F1', seats: 4, section: 'Fish Fry Overflow', status: 'available' as const },
+              ]
         const venue: Venue = {
           id: uid('ven'),
           slug,
-          name,
-          address,
-          city: 'Green Bay, WI',
-          tagline,
-          description: tagline,
-          phone: '',
+          name: venueName,
+          address: venueAddress,
+          city: venueCity,
+          tagline: venueTagline,
+          description: venueTagline,
+          phone: phone || '',
           badges: [],
           hours: [0, 1, 2, 3, 4, 5, 6].map((day) => ({
             day,
@@ -205,18 +257,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             close: '21:00',
             closed: day === 1,
           })),
-          maxCoversPerSlot: 24,
+          maxCoversPerSlot: tableCount && tableCount > 0 ? Math.max(8, tableCount * 2) : 24,
           packersGameDayMode: false,
           fridayFishFryMode: false,
-          hostPin: DEFAULT_HOST_PIN,
-          sections: [...DEFAULT_SECTIONS],
+          hostPin: pin,
+          sections: tableCount && tableCount > 0 ? ['Main Dining', 'Bar & Lounge'] : [...DEFAULT_SECTIONS],
           blackouts: [],
-          tables: [
-            { id: uid('tbl'), name: 'M1', seats: 4, section: 'Main Dining', status: 'available' },
-            { id: uid('tbl'), name: 'M2', seats: 2, section: 'Main Dining', status: 'available' },
-            { id: uid('tbl'), name: 'B1', seats: 4, section: 'Bar & Lounge', status: 'available' },
-            { id: uid('tbl'), name: 'F1', seats: 4, section: 'Fish Fry Overflow', status: 'available' },
-          ],
+          tables,
           menu: [
             {
               id: uid('cat'),
@@ -238,6 +285,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return draft
         })
         return venue
+      },
+      deleteVenue: async (venueId) => {
+        if (stateRef.current.venues.length <= 1) {
+          throw new Error('Keep at least one venue')
+        }
+        if (modeRef.current === 'php') {
+          if (!readOwnerKey()) throw new Error('Owner key required to remove a venue')
+          await phpDeleteVenue(venueId)
+          const loaded = await loadState('php')
+          setState(loaded)
+          stateRef.current = loaded
+          return
+        }
+        await mutate((draft) => {
+          draft.venues = draft.venues.filter((venue) => venue.id !== venueId)
+          draft.reservations = draft.reservations.filter((reservation) => reservation.venueId !== venueId)
+          draft.waitlist = draft.waitlist.filter((entry) => entry.venueId !== venueId)
+          return draft
+        })
       },
       setMenu: async (venueId, menu) => {
         await mutate((draft) => {
@@ -459,15 +525,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             unlockHost(venueId, pin)
             setState(full)
             stateRef.current = full
-            return true
-          } catch {
-            return false
+            return { ok: true }
+          } catch (error) {
+            return { ok: false, error: error instanceof Error ? error.message : 'PIN does not match' }
           }
         }
         const venue = stateRef.current.venues.find((item) => item.id === venueId)
-        if (!venue || venue.hostPin !== pin) return false
+        if (!venue || venue.hostPin !== pin) return { ok: false, error: 'That PIN does not match this venue.' }
         unlockHost(venueId, pin)
-        return true
+        return { ok: true }
       },
       lockHostDashboard: async (venueId) => {
         lockHost(venueId)

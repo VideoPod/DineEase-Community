@@ -1,10 +1,12 @@
 import { createSeedState } from '../data/seed'
-import type { AppState, PersistenceMode, Reservation, WaitlistEntry } from '../types'
+import type { AppState, PersistenceMode, Reservation, Venue, WaitlistEntry } from '../types'
+import { apiUrl } from './api'
 import { readHostAuth } from './hostPin'
+import { readOwnerKey } from './owner'
 import { normalizeState, stateNeedsMigration } from './normalize'
 
 const LOCAL_KEY = 'dineease.state.v1'
-let PHP_URL = '/api/state.php'
+let PHP_URL = apiUrl('api/state.php')
 const GUEST_BOOKINGS_KEY = 'dineease.guestBookingRecords'
 const GUEST_WAITLIST_KEY = 'dineease.guestWaitlistRecords'
 
@@ -23,6 +25,8 @@ function phpHeaders(includeHost = true): HeadersInit {
     headers['X-DineEase-Venue-Id'] = auth.venueId
     headers['X-DineEase-Host-Pin'] = auth.pin
   }
+  const ownerKey = readOwnerKey()
+  if (ownerKey) headers['X-Owner-Key'] = ownerKey
   return headers
 }
 
@@ -73,12 +77,12 @@ async function probePhp(url: string): Promise<boolean> {
 }
 
 export async function detectPhpBackend(): Promise<boolean> {
-  if (await probePhp('/api/state.php')) {
-    PHP_URL = '/api/state.php'
+  if (await probePhp(apiUrl('api/state.php'))) {
+    PHP_URL = apiUrl('api/state.php')
     return true
   }
-  if (await probePhp('/api/dineease.php')) {
-    PHP_URL = '/api/dineease.php'
+  if (await probePhp(apiUrl('api/dineease.php'))) {
+    PHP_URL = apiUrl('api/dineease.php')
     return true
   }
   return false
@@ -128,16 +132,7 @@ async function fetchPhpSnapshot(): Promise<{ state?: AppState; empty?: boolean }
 export async function loadPhpState(): Promise<AppState> {
   const data = await fetchPhpSnapshot()
   if (data.empty || !isAppState(data.state) || data.state.venues.length === 0) {
-    const seed = createSeedState()
-    try {
-      return await savePhpState(seed, 0, true)
-    } catch {
-      const again = await fetchPhpSnapshot()
-      if (!isAppState(again.state) || again.state.venues.length === 0) {
-        throw new Error('Could not load DineEase data')
-      }
-      return normalizeState(again.state)
-    }
+    throw new Error('Could not load DineEase data')
   }
   const normalized = normalizeState(data.state)
   if (stateNeedsMigration(data.state, normalized) && readHostAuth()) {
@@ -237,6 +232,41 @@ export async function phpLookupBooking(code: string): Promise<Reservation | unde
   if (res.status === 404) return undefined
   const data = (await res.json()) as { ok?: boolean; reservation?: Reservation }
   return data.ok && data.reservation ? data.reservation : undefined
+}
+
+export type OwnerVenueInput = {
+  name: string
+  address?: string
+  tagline?: string
+  city?: string
+  phone?: string
+  hostPin?: string
+  tableCount?: number
+}
+
+export async function phpAddVenue(input: OwnerVenueInput): Promise<Venue> {
+  const res = await fetch(`${PHP_URL}?action=add_venue`, {
+    method: 'POST',
+    headers: phpHeaders(),
+    body: JSON.stringify(input),
+  })
+  const data = (await res.json()) as { ok?: boolean; venue?: Venue; error?: string }
+  if (!res.ok || !data.ok || !data.venue) {
+    throw new Error(data.error || 'Could not add venue')
+  }
+  return data.venue
+}
+
+export async function phpDeleteVenue(venueId: string): Promise<void> {
+  const res = await fetch(`${PHP_URL}?action=delete_venue`, {
+    method: 'POST',
+    headers: phpHeaders(),
+    body: JSON.stringify({ venueId }),
+  })
+  const data = (await res.json()) as { ok?: boolean; error?: string }
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Could not delete venue')
+  }
 }
 
 export async function phpLookupWaitlist(id: string): Promise<WaitlistEntry | undefined> {

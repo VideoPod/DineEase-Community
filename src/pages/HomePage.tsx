@@ -37,6 +37,12 @@ export function HomePage() {
           DineEase keeps reservations, walk-ins, and the host stand in one calm place — with a complimentary
           tabletop game while you wait.
         </p>
+        <Link
+          to="/signup"
+          className="mt-5 inline-flex rounded-full bg-[#FFB612] px-4 py-2 text-sm font-bold text-[#0F172A]"
+        >
+          Get DineEase Free for Your Restaurant
+        </Link>
         <label className="mt-5 flex items-center gap-2 rounded-2xl bg-white px-3 py-3 text-slate-700">
           <Search size={18} />
           <input

@@ -1,0 +1,182 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { HoneypotField } from '../components/HoneypotField'
+import { submitSignup } from '../lib/signups'
+import { useStore } from '../lib/store'
+
+export function SignupPage() {
+  const { mode } = useStore()
+  const [restaurantName, setRestaurantName] = useState('')
+  const [ownerName, setOwnerName] = useState('')
+  const [ownerPhone, setOwnerPhone] = useState('')
+  const [ownerEmail, setOwnerEmail] = useState('')
+  const [sameAsOwner, setSameAsOwner] = useState(false)
+  const [managerName, setManagerName] = useState('')
+  const [managerPhone, setManagerPhone] = useState('')
+  const [managerEmail, setManagerEmail] = useState('')
+  const [cityState, setCityState] = useState('')
+  const [tableCount, setTableCount] = useState('')
+  const [notes, setNotes] = useState('')
+  const [website, setWebsite] = useState('')
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async () => {
+    setError('')
+    if (!restaurantName.trim() || !ownerName.trim() || !ownerPhone.trim() || !ownerEmail.trim()) {
+      setError('Restaurant name, owner name, owner phone, and owner email are required.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim())) {
+      setError('Enter a valid owner email.')
+      return
+    }
+    if (!sameAsOwner && (!managerName.trim() || !managerPhone.trim() || !managerEmail.trim())) {
+      setError('Add the project manager contact, or check Same as Business Owner.')
+      return
+    }
+    if (!sameAsOwner && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(managerEmail.trim())) {
+      setError('Enter a valid project manager email.')
+      return
+    }
+    setSaving(true)
+    try {
+      await submitSignup(
+        {
+          restaurantName,
+          ownerName,
+          ownerPhone,
+          ownerEmail,
+          managerName,
+          managerPhone,
+          managerEmail,
+          managerSameAsOwner: sameAsOwner,
+          cityState,
+          tableCount,
+          notes,
+          website,
+        },
+        mode === 'php',
+      )
+      setSaved(true)
+    } catch {
+      setError('Could not send that signup. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (saved) {
+    return (
+      <div className="mx-auto max-w-xl rounded-3xl bg-white p-6 shadow-sm">
+        <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">Thank you</p>
+        <h1 className="mt-2 text-2xl font-extrabold">We received your DineEase request</h1>
+        <p className="mt-2 text-sm text-slate-600">
+          Jim will follow up with the business owner and project manager contacts you shared.
+        </p>
+        <Link to="/" className="mt-4 inline-block text-sm font-semibold text-[#003EF7]">
+          Back to venues
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <Link to="/" className="text-sm font-semibold text-[#003EF7]">
+        ← Discover
+      </Link>
+      <section className="relative rounded-3xl bg-white p-5 shadow-sm">
+        <HoneypotField value={website} onChange={setWebsite} />
+        <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">Free for restaurants</p>
+        <h1 className="mt-2 text-2xl font-extrabold">Get DineEase Free for Your Restaurant</h1>
+        <p className="mt-2 text-sm text-slate-500">
+          Tell us who owns the restaurant and who will run DineEase day to day. No monthly fee.
+        </p>
+
+        <label className="mt-4 block text-sm font-semibold">
+          Restaurant name
+          <input value={restaurantName} onChange={(e) => setRestaurantName(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
+        </label>
+
+        <div className="mt-5 rounded-2xl bg-[#F8F9FC] p-4">
+          <h2 className="font-bold">Business owner</h2>
+          <label className="mt-3 block text-sm font-semibold">
+            Owner name
+            <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
+          </label>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <label className="block text-sm font-semibold">
+              Owner phone
+              <input value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
+            </label>
+            <label className="block text-sm font-semibold">
+              Owner email
+              <input value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-2xl bg-[#F8F9FC] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-bold">Project manager / point of contact</h2>
+          </div>
+          <label className="mt-3 flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={sameAsOwner} onChange={(e) => setSameAsOwner(e.target.checked)} />
+            Same as Business Owner
+          </label>
+          {sameAsOwner ? (
+            <p className="mt-2 text-sm text-slate-500">We’ll use the owner’s name, phone, and email for setup.</p>
+          ) : (
+            <>
+              <label className="mt-3 block text-sm font-semibold">
+                Project manager name
+                <input value={managerName} onChange={(e) => setManagerName(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
+              </label>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                <label className="block text-sm font-semibold">
+                  Project manager phone
+                  <input value={managerPhone} onChange={(e) => setManagerPhone(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
+                </label>
+                <label className="block text-sm font-semibold">
+                  Project manager email
+                  <input value={managerEmail} onChange={(e) => setManagerEmail(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
+                </label>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <label className="block text-sm font-semibold">
+            City & State
+            <input
+              value={cityState}
+              onChange={(e) => setCityState(e.target.value)}
+              placeholder="Green Bay, WI"
+              className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5"
+            />
+          </label>
+          <label className="block text-sm font-semibold">
+            Approximate tables / seats
+            <input value={tableCount} onChange={(e) => setTableCount(e.target.value.replace(/\D/g, ''))} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
+          </label>
+        </div>
+        <label className="mt-4 block text-sm font-semibold">
+          Optional notes
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 text-sm" />
+        </label>
+        {error ? <p className="mt-3 text-sm font-semibold text-rose-600">{error}</p> : null}
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void submit()}
+          className="mt-4 w-full rounded-2xl bg-[#003EF7] py-3 text-sm font-bold text-white hover:bg-[#0029B8] disabled:bg-slate-300"
+        >
+          {saving ? 'Sending…' : 'Request free DineEase'}
+        </button>
+      </section>
+    </div>
+  )
+}

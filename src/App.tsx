@@ -7,7 +7,9 @@ import { HomePage } from './pages/HomePage'
 import { HostDashboard } from './pages/HostDashboard'
 import { HostHome } from './pages/HostHome'
 import { ManagePage, WaitlistLookupPage } from './pages/ManagePage'
+import { AdminPage } from './pages/AdminPage'
 import { PrintKit } from './pages/PrintKit'
+import { SignupPage } from './pages/SignupPage'
 import { VenuePage } from './pages/VenuePage'
 import { WaitlistJoinPage } from './pages/WaitlistJoinPage'
 import { WaitlistTrackPage } from './pages/WaitlistTrackPage'
@@ -29,6 +31,8 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="/venue/:slug" element={<VenuePage />} />
         <Route path="/venue/:slug/book" element={<BookPage />} />
         <Route path="/venue/:slug/waitlist" element={<WaitlistJoinPage />} />

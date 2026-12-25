@@ -638,7 +638,7 @@ function MenuHours({ venueId }: { venueId: string }) {
   const { venueById, updateVenue, setMenu } = useStore()
   const venue = venueById(venueId)
   const [categoryName, setCategoryName] = useState('')
-  const [pin, setPin] = useState(venue?.hostPin || '1234')
+  const [pin, setPin] = useState(venue?.hostPin || '')
   const [pinError, setPinError] = useState('')
   const [blackoutDate, setBlackoutDate] = useState(todayISO())
   const [allDay, setAllDay] = useState(true)

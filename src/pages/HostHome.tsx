@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { isFourDigitPin, readHostAuth } from '../lib/hostPin'
+import { isOwnerUnlocked } from '../lib/owner'
 import { venueWaitEstimate } from '../lib/slots'
 import { useStore } from '../lib/store'
 
@@ -13,6 +14,7 @@ export function HostHome() {
   const [pin, setPin] = useState('')
   const [pinError, setPinError] = useState('')
   const needsPhpUnlock = mode === 'php' && !readHostAuth()
+  const canAddVenue = mode !== 'php' || isOwnerUnlocked()
 
   const unlockForHostHome = async () => {
     if (!isFourDigitPin(pin)) {
@@ -20,8 +22,13 @@ export function HostHome() {
       return
     }
     for (const venue of state.venues) {
-      if (await unlockHostDashboard(venue.id, pin)) {
+      const result = await unlockHostDashboard(venue.id, pin)
+      if (result.ok) {
         setPinError('')
+        return
+      }
+      if (result.error?.includes('Too many PIN attempts')) {
+        setPinError(result.error)
         return
       }
     }
@@ -83,6 +90,15 @@ export function HostHome() {
 
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <h2 className="font-bold">Add a venue</h2>
+        {canAddVenue ? null : (
+          <p className="mt-2 text-sm text-slate-500">
+            Adding a venue on this host requires the owner master code.{' '}
+            <Link to="/admin" className="font-semibold text-[#003EF7]">
+              Open Owner Admin
+            </Link>
+            .
+          </p>
+        )}
         <div className="mt-3 grid gap-3 md:grid-cols-3">
           <input
             value={name}
@@ -105,15 +121,16 @@ export function HostHome() {
         </div>
         <button
           type="button"
+          disabled={!canAddVenue}
           onClick={() => {
-            if (!name.trim() || needsPhpUnlock) return
+            if (!name.trim() || !canAddVenue) return
             void addVenue({
               name: name.trim(),
               address: address.trim() || 'Green Bay, WI',
               tagline: tagline.trim() || 'Neighborhood dining',
             }).then((venue) => navigate(`/host/${venue.slug}`))
           }}
-          className="mt-3 rounded-full bg-[#003EF7] px-4 py-2 text-sm font-semibold text-white"
+          className="mt-3 rounded-full bg-[#003EF7] px-4 py-2 text-sm font-semibold text-white disabled:bg-slate-300"
         >
           Create venue
         </button>

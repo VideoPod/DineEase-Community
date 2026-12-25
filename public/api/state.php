@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/store/load-owner-config.php';
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -18,6 +20,10 @@ $legacyFile = __DIR__ . '/data/dineease.json';
 $maxBytes = 1500000;
 $guestLimit = 12;
 $guestWindow = 600;
+$pinLimit = 5;
+$pinWindow = 900;
+$lookupLimit = 20;
+$lookupWindow = 600;
 
 if (!is_dir($storeDir) && !mkdir($storeDir, 0755, true) && !is_dir($storeDir)) {
     http_response_code(500);
@@ -63,6 +69,54 @@ function dineease_header(string $name): string
     return isset($_SERVER[$key]) ? trim((string) $_SERVER[$key]) : '';
 }
 
+function dineease_owner_ok(): bool
+{
+    global $OWNER_CODE;
+    if (!dineease_owner_configured()) {
+        return false;
+    }
+    $provided = dineease_header('X-Owner-Key');
+    return $provided !== '' && hash_equals($OWNER_CODE, $provided);
+}
+
+function dineease_require_owner(): void
+{
+    if (!dineease_owner_configured()) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => dineease_owner_setup_error()]);
+        exit;
+    }
+    if (!dineease_owner_ok()) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Invalid owner code']);
+        exit;
+    }
+}
+
+function dineease_slugify(string $name): string
+{
+    $slug = strtolower(trim($name));
+    $slug = preg_replace('/[^a-z0-9]+/', '-', $slug) ?? '';
+    return trim($slug, '-') ?: 'new-venue';
+}
+
+function dineease_make_tables(int $tableCount): array
+{
+    $count = max(1, min(40, $tableCount > 0 ? $tableCount : 8));
+    $tables = [];
+    for ($i = 1; $i <= $count; $i += 1) {
+        $section = $i <= (int) ceil($count * 0.6) ? 'Main Dining' : 'Bar & Lounge';
+        $tables[] = [
+            'id' => 'tbl_' . bin2hex(random_bytes(4)),
+            'name' => ($section === 'Main Dining' ? 'M' : 'B') . $i,
+            'seats' => $i % 3 === 0 ? 2 : 4,
+            'section' => $section,
+            'status' => 'available',
+        ];
+    }
+    return $tables;
+}
+
 function dineease_host_pin_header(): string
 {
     $pin = dineease_header('X-Host-Pin');
@@ -72,27 +126,221 @@ function dineease_host_pin_header(): string
     return $pin;
 }
 
-function dineease_pin_matches(?array $state, string $pin, string $venueId = ''): bool
+function dineease_pin_matches(?array $state, string $pin, string $venueId): bool
 {
-    if (!preg_match('/^\d{4}$/', $pin)) {
+    if ($venueId === '' || !preg_match('/^\d{4}$/', $pin) || $state === null) {
         return false;
     }
-    if ($state === null) {
-        return hash_equals('1234', $pin);
+    foreach ($state['venues'] as $venue) {
+        if (!is_array($venue) || (string) ($venue['id'] ?? '') !== $venueId) {
+            continue;
+        }
+        $expected = (string) ($venue['hostPin'] ?? '1234');
+        return hash_equals($expected, $pin);
+    }
+    return false;
+}
+
+function dineease_all_pins_match(?array $state, string $pin): bool
+{
+    if ($state === null || !preg_match('/^\d{4}$/', $pin)) {
+        return false;
     }
     foreach ($state['venues'] as $venue) {
         if (!is_array($venue)) {
             continue;
         }
-        if ($venueId !== '' && (string) ($venue['id'] ?? '') !== $venueId) {
-            continue;
-        }
         $expected = (string) ($venue['hostPin'] ?? '1234');
-        if (hash_equals($expected, $pin)) {
-            return true;
+        if (!hash_equals($expected, $pin)) {
+            return false;
         }
     }
-    return false;
+    return true;
+}
+
+function dineease_host_state(array $state, string $venueId): array
+{
+    $venues = [];
+    foreach ($state['venues'] as $venue) {
+        if (!is_array($venue)) {
+            continue;
+        }
+        if ((string) ($venue['id'] ?? '') !== $venueId) {
+            unset($venue['hostPin'], $venue['defaultPinHint']);
+        }
+        $venues[] = $venue;
+    }
+
+    $reservations = [];
+    foreach ($state['reservations'] as $reservation) {
+        if (!is_array($reservation)) {
+            continue;
+        }
+        if ((string) ($reservation['venueId'] ?? '') === $venueId) {
+            $reservations[] = $reservation;
+            continue;
+        }
+        $reservations[] = [
+            'id' => (string) ($reservation['id'] ?? ''),
+            'code' => '',
+            'venueId' => (string) ($reservation['venueId'] ?? ''),
+            'guestName' => '',
+            'partySize' => (int) ($reservation['partySize'] ?? 0),
+            'date' => (string) ($reservation['date'] ?? ''),
+            'time' => (string) ($reservation['time'] ?? ''),
+            'notes' => '',
+            'phone' => '',
+            'email' => '',
+            'status' => (string) ($reservation['status'] ?? ''),
+            'tableId' => $reservation['tableId'] ?? null,
+            'createdAt' => (string) ($reservation['createdAt'] ?? ''),
+        ];
+    }
+
+    $waitlist = [];
+    foreach ($state['waitlist'] as $entry) {
+        if (!is_array($entry)) {
+            continue;
+        }
+        if ((string) ($entry['venueId'] ?? '') === $venueId) {
+            $waitlist[] = $entry;
+            continue;
+        }
+        $waitlist[] = [
+            'id' => '',
+            'venueId' => (string) ($entry['venueId'] ?? ''),
+            'guestName' => '',
+            'partySize' => (int) ($entry['partySize'] ?? 0),
+            'phone' => '',
+            'email' => '',
+            'tags' => [],
+            'notes' => '',
+            'status' => (string) ($entry['status'] ?? ''),
+            'joinedAt' => (string) ($entry['joinedAt'] ?? ''),
+            'notifiedAt' => $entry['notifiedAt'] ?? null,
+        ];
+    }
+
+    return [
+        'version' => (int) ($state['version'] ?? 0),
+        'venues' => $venues,
+        'reservations' => $reservations,
+        'waitlist' => $waitlist,
+    ];
+}
+
+function dineease_merge_host_save(array $current, array $incoming, string $venueId): array
+{
+    $venues = [];
+    $incomingVenue = null;
+    foreach ($incoming['venues'] as $venue) {
+        if (is_array($venue) && (string) ($venue['id'] ?? '') === $venueId) {
+            $incomingVenue = $venue;
+            break;
+        }
+    }
+    foreach ($current['venues'] as $venue) {
+        if (!is_array($venue)) {
+            continue;
+        }
+        if ((string) ($venue['id'] ?? '') === $venueId && is_array($incomingVenue)) {
+            $nextPin = (string) ($incomingVenue['hostPin'] ?? '');
+            if (!preg_match('/^\d{4}$/', $nextPin)) {
+                $incomingVenue['hostPin'] = (string) ($venue['hostPin'] ?? '1234');
+            }
+            $venues[] = $incomingVenue;
+            continue;
+        }
+        $venues[] = $venue;
+    }
+    if ($incomingVenue !== null) {
+        $known = false;
+        foreach ($venues as $venue) {
+            if (is_array($venue) && (string) ($venue['id'] ?? '') === $venueId) {
+                $known = true;
+                break;
+            }
+        }
+        if (!$known) {
+            $venues[] = $incomingVenue;
+        }
+    }
+
+    $reservations = [];
+    foreach ($current['reservations'] as $reservation) {
+        if (is_array($reservation) && (string) ($reservation['venueId'] ?? '') !== $venueId) {
+            $reservations[] = $reservation;
+        }
+    }
+    foreach ($incoming['reservations'] as $reservation) {
+        if (is_array($reservation) && (string) ($reservation['venueId'] ?? '') === $venueId) {
+            $reservations[] = $reservation;
+        }
+    }
+
+    $waitlist = [];
+    foreach ($current['waitlist'] as $entry) {
+        if (is_array($entry) && (string) ($entry['venueId'] ?? '') !== $venueId) {
+            $waitlist[] = $entry;
+        }
+    }
+    foreach ($incoming['waitlist'] as $entry) {
+        if (is_array($entry) && (string) ($entry['venueId'] ?? '') === $venueId) {
+            $waitlist[] = $entry;
+        }
+    }
+
+    return [
+        'version' => (int) ($current['version'] ?? 0),
+        'venues' => $venues,
+        'reservations' => $reservations,
+        'waitlist' => $waitlist,
+    ];
+}
+
+function dineease_pin_locked(string $rateFile, string $venueId, int $limit, int $window): bool
+{
+    $now = time();
+    $data = dineease_read($rateFile) ?? [];
+    $key = 'pin:' . $venueId . ':' . dineease_client_ip();
+    $hits = [];
+    if (isset($data[$key]) && is_array($data[$key])) {
+        foreach ($data[$key] as $stamp) {
+            if (is_int($stamp) && $stamp > $now - $window) {
+                $hits[] = $stamp;
+            }
+        }
+    }
+    return count($hits) >= $limit;
+}
+
+function dineease_pin_fail(string $rateFile, string $venueId, int $window): void
+{
+    $now = time();
+    $data = dineease_read($rateFile) ?? [];
+    $key = 'pin:' . $venueId . ':' . dineease_client_ip();
+    $hits = [];
+    if (isset($data[$key]) && is_array($data[$key])) {
+        foreach ($data[$key] as $stamp) {
+            if (is_int($stamp) && $stamp > $now - $window) {
+                $hits[] = $stamp;
+            }
+        }
+    }
+    $hits[] = $now;
+    $data[$key] = $hits;
+    dineease_write($rateFile, $data);
+    usleep(400000);
+}
+
+function dineease_pin_clear(string $rateFile, string $venueId): void
+{
+    $data = dineease_read($rateFile) ?? [];
+    $key = 'pin:' . $venueId . ':' . dineease_client_ip();
+    if (isset($data[$key])) {
+        unset($data[$key]);
+        dineease_write($rateFile, $data);
+    }
 }
 
 function dineease_public_state(array $state): array
@@ -102,9 +350,7 @@ function dineease_public_state(array $state): array
         if (!is_array($venue)) {
             continue;
         }
-        $pin = (string) ($venue['hostPin'] ?? '1234');
-        unset($venue['hostPin']);
-        $venue['defaultPinHint'] = $pin === '1234';
+        unset($venue['hostPin'], $venue['defaultPinHint']);
         $venues[] = $venue;
     }
 
@@ -267,12 +513,126 @@ try {
             $state = $legacy;
         }
     }
+    if ($state === null) {
+        $seed = dineease_read($storeDir . '/seed-state.json');
+        if (dineease_valid_state($seed)) {
+            dineease_write($dataFile, $seed);
+            $state = $seed;
+        }
+    }
 
     $pin = dineease_host_pin_header();
     $venueId = dineease_header('X-DineEase-Venue-Id');
-    $hostOk = $pin !== '' && dineease_pin_matches($state, $pin, $venueId);
-    if (!$hostOk && $pin !== '' && $venueId !== '') {
-        $hostOk = dineease_pin_matches($state, $pin);
+    $hostOk = $pin !== '' && $venueId !== '' && dineease_pin_matches($state, $pin, $venueId);
+    $ownerOk = dineease_owner_ok();
+
+    if ($action === 'add_venue' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        dineease_require_owner();
+        if ($state === null) {
+            $state = ['venues' => [], 'reservations' => [], 'waitlist' => [], 'version' => 0];
+        }
+        $body = dineease_body($maxBytes);
+        $name = dineease_text($body['name'] ?? '', 120);
+        $hostPin = dineease_text($body['hostPin'] ?? '', 4);
+        if ($name === '' || !preg_match('/^\d{4}$/', $hostPin)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Restaurant name and a 4-digit host PIN are required']);
+            exit;
+        }
+        $slugBase = dineease_slugify(dineease_text($body['slug'] ?? $name, 80));
+        $slug = $slugBase;
+        $n = 2;
+        $taken = [];
+        foreach ($state['venues'] as $venue) {
+            if (is_array($venue)) {
+                $taken[(string) ($venue['slug'] ?? '')] = true;
+            }
+        }
+        while (isset($taken[$slug])) {
+            $slug = $slugBase . '-' . $n;
+            $n += 1;
+        }
+        $tableCount = (int) ($body['tableCount'] ?? 8);
+        $city = dineease_text($body['city'] ?? '', 80) ?: 'Green Bay, WI';
+        $tagline = dineease_text($body['tagline'] ?? '', 160) ?: 'Neighborhood dining';
+        $hours = [];
+        $open = dineease_text($body['open'] ?? '11:00', 5) ?: '11:00';
+        $close = dineease_text($body['close'] ?? '21:00', 5) ?: '21:00';
+        for ($day = 0; $day <= 6; $day += 1) {
+            $hours[] = ['day' => $day, 'open' => $open, 'close' => $close, 'closed' => $day === 1];
+        }
+        $venue = [
+            'id' => 'ven_' . bin2hex(random_bytes(5)),
+            'slug' => $slug,
+            'name' => $name,
+            'address' => dineease_text($body['address'] ?? '', 160) ?: $city,
+            'city' => $city,
+            'tagline' => $tagline,
+            'description' => $tagline,
+            'phone' => dineease_text($body['phone'] ?? '', 40),
+            'badges' => [],
+            'hours' => $hours,
+            'maxCoversPerSlot' => max(8, $tableCount * 2),
+            'packersGameDayMode' => false,
+            'fridayFishFryMode' => false,
+            'hostPin' => $hostPin,
+            'sections' => ['Main Dining', 'Bar & Lounge'],
+            'blackouts' => [],
+            'tables' => dineease_make_tables($tableCount),
+            'menu' => [[
+                'id' => 'cat_' . bin2hex(random_bytes(4)),
+                'name' => 'House Favorites',
+                'items' => [[
+                    'id' => 'item_' . bin2hex(random_bytes(4)),
+                    'name' => 'House Special',
+                    'description' => 'Ask your server about today’s favorite.',
+                    'price' => 12,
+                    'featured' => true,
+                ]],
+            ]],
+        ];
+        $state['venues'][] = $venue;
+        $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
+        if (!dineease_write($dataFile, $state)) {
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'Could not add venue']);
+            exit;
+        }
+        echo json_encode(['ok' => true, 'venue' => $venue, 'state' => dineease_public_state($state)]);
+        exit;
+    }
+
+    if ($action === 'delete_venue' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        dineease_require_owner();
+        if ($state === null) {
+            http_response_code(409);
+            echo json_encode(['ok' => false, 'error' => 'Store is empty']);
+            exit;
+        }
+        $body = dineease_body($maxBytes);
+        $deleteId = dineease_text($body['venueId'] ?? '', 80);
+        $before = count($state['venues']);
+        $state['venues'] = array_values(array_filter(
+            $state['venues'],
+            static fn($venue) => !is_array($venue) || (string) ($venue['id'] ?? '') !== $deleteId,
+        ));
+        if ($deleteId === '' || count($state['venues']) === $before) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Venue not found']);
+            exit;
+        }
+        $state['reservations'] = array_values(array_filter(
+            $state['reservations'],
+            static fn($reservation) => !is_array($reservation) || (string) ($reservation['venueId'] ?? '') !== $deleteId,
+        ));
+        $state['waitlist'] = array_values(array_filter(
+            $state['waitlist'],
+            static fn($entry) => !is_array($entry) || (string) ($entry['venueId'] ?? '') !== $deleteId,
+        ));
+        $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
+        dineease_write($dataFile, $state);
+        echo json_encode(['ok' => true, 'state' => dineease_public_state($state)]);
+        exit;
     }
 
     if ($action === 'snapshot' && $_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -281,6 +641,14 @@ try {
             exit;
         }
         if ($pin !== '' && !$hostOk) {
+            if ($venueId !== '' && dineease_pin_locked($rateFile, $venueId, $pinLimit, $pinWindow)) {
+                http_response_code(429);
+                echo json_encode(['ok' => false, 'error' => 'Too many PIN attempts. Try again later.']);
+                exit;
+            }
+            if ($venueId !== '') {
+                dineease_pin_fail($rateFile, $venueId, $pinWindow);
+            }
             http_response_code(401);
             echo json_encode(['ok' => false, 'error' => 'Host PIN required']);
             exit;
@@ -288,7 +656,7 @@ try {
         echo json_encode([
             'ok' => true,
             'empty' => false,
-            'state' => $hostOk ? $state : dineease_public_state($state),
+            'state' => $hostOk ? dineease_host_state($state, $venueId) : dineease_public_state($state),
         ]);
         exit;
     }
@@ -297,16 +665,33 @@ try {
         $body = dineease_body($maxBytes);
         $tryVenue = dineease_text($body['venueId'] ?? '', 80);
         $tryPin = dineease_text($body['pin'] ?? $pin, 4);
+        if ($tryVenue === '') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Venue required']);
+            exit;
+        }
+        if (dineease_pin_locked($rateFile, $tryVenue, $pinLimit, $pinWindow)) {
+            http_response_code(429);
+            echo json_encode(['ok' => false, 'error' => 'Too many PIN attempts. Try again later.']);
+            exit;
+        }
         if (!dineease_pin_matches($state, $tryPin, $tryVenue)) {
+            dineease_pin_fail($rateFile, $tryVenue, $pinWindow);
             http_response_code(401);
             echo json_encode(['ok' => false, 'error' => 'PIN does not match']);
             exit;
         }
-        echo json_encode(['ok' => true, 'state' => $state]);
+        dineease_pin_clear($rateFile, $tryVenue);
+        echo json_encode(['ok' => true, 'state' => dineease_host_state($state, $tryVenue)]);
         exit;
     }
 
     if ($action === 'booking' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+        if (!dineease_rate_allow($rateFile, 'booking_lookup', $lookupLimit, $lookupWindow)) {
+            http_response_code(429);
+            echo json_encode(['ok' => false, 'error' => 'Please wait a moment and try again']);
+            exit;
+        }
         $code = strtoupper(dineease_text($_GET['code'] ?? '', 20));
         if ($state === null || $code === '') {
             http_response_code(404);
@@ -325,6 +710,11 @@ try {
     }
 
     if ($action === 'waitlist' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+        if (!dineease_rate_allow($rateFile, 'waitlist_lookup', $lookupLimit, $lookupWindow)) {
+            http_response_code(429);
+            echo json_encode(['ok' => false, 'error' => 'Please wait a moment and try again']);
+            exit;
+        }
         $id = dineease_text($_GET['id'] ?? '', 80);
         if ($state === null || $id === '') {
             http_response_code(404);
@@ -358,7 +748,18 @@ try {
         }
         $currentVersion = is_array($state) && isset($state['version']) ? (int) $state['version'] : 0;
         $bootstrap = $state === null;
-        if (!$bootstrap && !$hostOk) {
+        if ($bootstrap) {
+            dineease_require_owner();
+        }
+        if (!$bootstrap && !$hostOk && !$ownerOk) {
+            if ($venueId !== '' && $pin !== '') {
+                if (dineease_pin_locked($rateFile, $venueId, $pinLimit, $pinWindow)) {
+                    http_response_code(429);
+                    echo json_encode(['ok' => false, 'error' => 'Too many PIN attempts. Try again later.']);
+                    exit;
+                }
+                dineease_pin_fail($rateFile, $venueId, $pinWindow);
+            }
             http_response_code(401);
             echo json_encode(['ok' => false, 'error' => 'Host PIN required']);
             exit;
@@ -366,17 +767,38 @@ try {
         $expected = isset($body['expectedVersion']) ? (int) $body['expectedVersion'] : $currentVersion;
         if (!$bootstrap && $expected !== $currentVersion) {
             http_response_code(409);
-            echo json_encode(['ok' => false, 'error' => 'Version conflict', 'state' => $hostOk ? $state : dineease_public_state($state ?? [])]);
+            echo json_encode(['ok' => false, 'error' => 'Version conflict', 'state' => $hostOk ? dineease_host_state($state, $venueId) : dineease_public_state($state ?? [])]);
             exit;
         }
-        $next = $body['state'];
+        $currentIds = [];
+        $incomingIds = [];
+        if (is_array($state)) {
+            foreach ($state['venues'] as $venue) {
+                if (is_array($venue)) {
+                    $currentIds[(string) ($venue['id'] ?? '')] = true;
+                }
+            }
+        }
+        foreach ($body['state']['venues'] as $venue) {
+            if (is_array($venue)) {
+                $incomingIds[(string) ($venue['id'] ?? '')] = true;
+            }
+        }
+        $venueSetChanged = !$bootstrap && (array_diff_key($currentIds, $incomingIds) || array_diff_key($incomingIds, $currentIds));
+        if ($venueSetChanged && !$ownerOk) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Owner key required to add or remove a venue']);
+            exit;
+        }
+        $replaceAll = !$bootstrap && $ownerOk && $venueSetChanged;
+        $next = $bootstrap || $replaceAll ? $body['state'] : dineease_merge_host_save($state, $body['state'], $venueId);
         $next['version'] = $currentVersion + 1;
         if (!dineease_write($dataFile, $next)) {
             http_response_code(500);
             echo json_encode(['ok' => false, 'error' => 'Could not write snapshot']);
             exit;
         }
-        echo json_encode(['ok' => true, 'state' => $hostOk || $bootstrap ? $next : dineease_public_state($next)]);
+        echo json_encode(['ok' => true, 'state' => $bootstrap ? $next : dineease_host_state($next, $venueId)]);
         exit;
     }
 

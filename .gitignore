@@ -15,9 +15,12 @@ public/api/data/dineease.json
 public/api/data/*.lock
 public/api/data/*.tmp
 public/api/store/dineease-state.json
+public/api/store/signups.json
 public/api/store/rate-limit.json
+public/api/store/signup-rate.json
 public/api/store/*.lock
 public/api/store/*.tmp
+public/api/store/owner-config.php
 
 
 # Editor directories and files
