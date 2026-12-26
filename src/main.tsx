@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
 import './index.css'
+import { applyEasyRead, readEasyRead } from './lib/easyRead'
 import { StoreProvider } from './lib/store'
+
+applyEasyRead(readEasyRead())
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined
 

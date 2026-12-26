@@ -12,6 +12,7 @@ import { createSeedState } from '../data/seed'
 import type {
   AppState,
   DiningTable,
+  FeaturedMenuItem,
   MenuCategory,
   PersistenceMode,
   Reservation,
@@ -33,6 +34,7 @@ import {
   phpJoinWaitlist,
   phpAddVenue,
   phpDeleteVenue,
+  phpUpdateFeaturedMenu,
   phpLookupBooking,
   phpLookupWaitlist,
   readGuestBooking,
@@ -59,6 +61,7 @@ type StoreValue = {
   deleteVenue: (venueId: string) => Promise<void>
   refreshState: () => Promise<void>
   setMenu: (venueId: string, menu: MenuCategory[]) => Promise<void>
+  updateFeaturedMenu: (venueId: string, featuredMenu: FeaturedMenuItem[]) => Promise<void>
   createReservation: (input: Omit<Reservation, 'id' | 'code' | 'status' | 'createdAt'> & { status?: ReservationStatus; website?: string }) => Promise<Reservation>
   updateReservation: (id: string, patch: Partial<Reservation>) => Promise<void>
   setReservationStatus: (id: string, status: ReservationStatus) => Promise<void>
@@ -267,6 +270,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           sections: tableCount && tableCount > 0 ? ['Main Dining', 'Bar & Lounge'] : [...DEFAULT_SECTIONS],
           blackouts: [],
           tables,
+          featuredMenu: [],
           menu: [
             {
               id: uid('cat'),
@@ -311,6 +315,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setMenu: async (venueId, menu) => {
         await mutate((draft) => {
           draft.venues = draft.venues.map((v) => (v.id === venueId ? { ...v, menu } : v))
+          return draft
+        })
+      },
+      updateFeaturedMenu: async (venueId, featuredMenu) => {
+        if (modeRef.current === 'php') {
+          if (!readOwnerKey()) throw new Error('Owner key required to edit the featured menu')
+          const saved = await phpUpdateFeaturedMenu(venueId, featuredMenu)
+          setState(saved)
+          stateRef.current = saved
+          return
+        }
+        await mutate((draft) => {
+          draft.venues = draft.venues.map((venue) => (venue.id === venueId ? { ...venue, featuredMenu } : venue))
           return draft
         })
       },

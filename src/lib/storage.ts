@@ -1,5 +1,5 @@
 import { createSeedState } from '../data/seed'
-import type { AppState, PersistenceMode, Reservation, Venue, WaitlistEntry } from '../types'
+import type { AppState, FeaturedMenuItem, PersistenceMode, Reservation, Venue, WaitlistEntry } from '../types'
 import { apiUrl } from './api'
 import { readHostAuth } from './hostPin'
 import { readOwnerKey } from './owner'
@@ -256,6 +256,19 @@ export async function phpAddVenue(input: OwnerVenueInput): Promise<Venue> {
     throw new Error(data.error || 'Could not add venue')
   }
   return data.venue
+}
+
+export async function phpUpdateFeaturedMenu(venueId: string, featuredMenu: FeaturedMenuItem[]): Promise<AppState> {
+  const res = await fetch(`${PHP_URL}?action=featured_menu`, {
+    method: 'POST',
+    headers: phpHeaders(),
+    body: JSON.stringify({ venueId, featuredMenu }),
+  })
+  const data = (await res.json()) as { ok?: boolean; state?: AppState; error?: string }
+  if (!res.ok || !data.ok || !data.state) {
+    throw new Error(data.error || 'Could not save featured menu')
+  }
+  return normalizeState(data.state)
 }
 
 export async function phpDeleteVenue(venueId: string): Promise<void> {

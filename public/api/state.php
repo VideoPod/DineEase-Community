@@ -249,6 +249,11 @@ function dineease_merge_host_save(array $current, array $incoming, string $venue
             if (!preg_match('/^\d{4}$/', $nextPin)) {
                 $incomingVenue['hostPin'] = (string) ($venue['hostPin'] ?? '');
             }
+            if (isset($venue['featuredMenu']) && is_array($venue['featuredMenu'])) {
+                $incomingVenue['featuredMenu'] = dineease_featured_menu($venue['featuredMenu']);
+            } else {
+                unset($incomingVenue['featuredMenu']);
+            }
             $venues[] = $incomingVenue;
             continue;
         }
@@ -427,6 +432,86 @@ function dineease_text($value, int $max = 120): string
     return $text;
 }
 
+function dineease_is_list(array $value): bool
+{
+    return $value === [] || array_keys($value) === range(0, count($value) - 1);
+}
+
+function dineease_image_url($value): string
+{
+    $text = dineease_text($value, 300);
+    if ($text === '') {
+        return '';
+    }
+    if (preg_match('#^/menu/[A-Za-z0-9._-]+$#', $text) === 1) {
+        return $text;
+    }
+    if (stripos($text, 'https://') === 0 && filter_var($text, FILTER_VALIDATE_URL) !== false) {
+        $scheme = strtolower((string) parse_url($text, PHP_URL_SCHEME));
+        if ($scheme === 'https') {
+            return $text;
+        }
+    }
+    return '';
+}
+
+function dineease_dietary_tags($value): array
+{
+    if (is_string($value)) {
+        $value = preg_split('/,/', $value);
+    }
+    if (!is_array($value)) {
+        return [];
+    }
+    $tags = [];
+    foreach ($value as $tag) {
+        $text = dineease_text($tag, 24);
+        if ($text === '' || in_array($text, $tags, true)) {
+            continue;
+        }
+        $tags[] = $text;
+        if (count($tags) >= 6) {
+            break;
+        }
+    }
+    return $tags;
+}
+
+function dineease_featured_menu($value): array
+{
+    if (!is_array($value) || !dineease_is_list($value)) {
+        return [];
+    }
+    $items = [];
+    foreach ($value as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $name = dineease_text($item['name'] ?? '', 80);
+        if ($name === '') {
+            continue;
+        }
+        $price = (float) ($item['price'] ?? 0);
+        if ($price < 0) {
+            $price = 0;
+        }
+        $id = dineease_text($item['id'] ?? '', 40);
+        $items[] = [
+            'id' => $id !== '' ? $id : ('fm_' . bin2hex(random_bytes(4))),
+            'name' => $name,
+            'price' => round($price, 2),
+            'category' => dineease_text($item['category'] ?? '', 40),
+            'description' => dineease_text($item['description'] ?? '', 240),
+            'imageUrl' => dineease_image_url($item['imageUrl'] ?? ''),
+            'tags' => dineease_dietary_tags($item['tags'] ?? []),
+        ];
+        if (count($items) >= 24) {
+            break;
+        }
+    }
+    return $items;
+}
+
 function dineease_honeypot_tripped(array $body): bool
 {
     foreach (['website', 'company', 'hp'] as $field) {
@@ -583,6 +668,7 @@ try {
             'sections' => ['Main Dining', 'Bar & Lounge'],
             'blackouts' => [],
             'tables' => dineease_make_tables($tableCount),
+            'featuredMenu' => [],
             'menu' => [[
                 'id' => 'cat_' . bin2hex(random_bytes(4)),
                 'name' => 'House Favorites',
@@ -635,6 +721,41 @@ try {
         ));
         $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
         dineease_write($dataFile, $state);
+        echo json_encode(['ok' => true, 'state' => dineease_public_state($state)]);
+        exit;
+    }
+
+    if ($action === 'featured_menu' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        dineease_require_owner();
+        if ($state === null) {
+            http_response_code(409);
+            echo json_encode(['ok' => false, 'error' => 'Store is empty']);
+            exit;
+        }
+        $body = dineease_body($maxBytes);
+        $menuVenueId = dineease_text($body['venueId'] ?? '', 80);
+        $featuredMenu = dineease_featured_menu($body['featuredMenu'] ?? []);
+        $found = false;
+        foreach ($state['venues'] as &$venue) {
+            if (!is_array($venue) || (string) ($venue['id'] ?? '') !== $menuVenueId) {
+                continue;
+            }
+            $venue['featuredMenu'] = $featuredMenu;
+            $found = true;
+            break;
+        }
+        unset($venue);
+        if ($menuVenueId === '' || !$found) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Venue not found']);
+            exit;
+        }
+        $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
+        if (!dineease_write($dataFile, $state)) {
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'Could not save featured menu']);
+            exit;
+        }
         echo json_encode(['ok' => true, 'state' => dineease_public_state($state)]);
         exit;
     }

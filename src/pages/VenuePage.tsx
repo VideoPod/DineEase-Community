@@ -1,6 +1,7 @@
 import { Clock3, MapPin, Phone } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { VenueBadges } from '../components/Badges'
+import { FeaturedMenu } from '../components/FeaturedMenu'
 import { formatTime, weekdayName } from '../lib/dates'
 import { hoursLabel, isOpenNow, venueWaitEstimate } from '../lib/slots'
 import { useStore } from '../lib/store'
@@ -54,6 +55,8 @@ export function VenuePage() {
           </Link>
         </div>
       </section>
+
+      <FeaturedMenu items={venue.featuredMenu ?? []} />
 
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold">Hours</h2>

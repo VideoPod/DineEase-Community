@@ -43,6 +43,16 @@ export type MenuCategory = {
   items: MenuItem[]
 }
 
+export type FeaturedMenuItem = {
+  id: string
+  name: string
+  price: number
+  category: string
+  description: string
+  imageUrl: string
+  tags?: string[]
+}
+
 export type Blackout = {
   id: string
   date: string
@@ -74,6 +84,7 @@ export type Venue = {
   blackouts: Blackout[]
   tables: DiningTable[]
   menu: MenuCategory[]
+  featuredMenu?: FeaturedMenuItem[]
 }
 
 export type Reservation = {

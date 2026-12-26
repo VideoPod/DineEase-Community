@@ -8,6 +8,7 @@ import type {
   Venue,
 } from '../types'
 import { DEFAULT_SECTIONS } from '../types'
+import { defaultFeaturedMenu } from './featuredMenu'
 
 function hours(spec: Partial<Record<number, [string, string] | 'closed'>>): DayHours[] {
   return [0, 1, 2, 3, 4, 5, 6].map((day) => {
@@ -354,6 +355,7 @@ export const VENUES: Venue[] = RAW_VENUES.map((venue) => ({
   hostPin: '',
   sections: [...DEFAULT_SECTIONS],
   blackouts: [],
+  featuredMenu: defaultFeaturedMenu(venue.slug),
 }))
 
 function minutesAgo(mins: number): string {

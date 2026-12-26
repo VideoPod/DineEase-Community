@@ -1,3 +1,5 @@
+import { defaultFeaturedMenu } from '../data/featuredMenu'
+import { normalizeFeaturedItem } from './featuredMenu'
 import { DEFAULT_SECTIONS, type AppState, type Venue } from '../types'
 
 const DEMO_PHONES: Record<string, string> = {
@@ -29,6 +31,11 @@ function normalizeVenue(venue: Venue): Venue {
     pinSet: venue.pinSet === true || /^\d{4}$/.test(hostPin),
     sections,
     blackouts: Array.isArray(venue.blackouts) ? venue.blackouts : [],
+    featuredMenu: Array.isArray(venue.featuredMenu)
+      ? venue.featuredMenu
+          .map((item, index) => normalizeFeaturedItem(item, index))
+          .filter((item): item is NonNullable<typeof item> => item !== null)
+      : defaultFeaturedMenu(venue.slug),
   }
 }
 

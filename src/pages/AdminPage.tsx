@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AdminFeaturedMenu } from '../components/AdminFeaturedMenu'
 import { appPath } from '../lib/api'
 import {
   clearOwnerKey,
@@ -387,6 +388,8 @@ export function AdminPage() {
           Add venue
         </button>
       </section>
+
+      <AdminFeaturedMenu venues={state.venues} />
 
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold">Active venues</h2>

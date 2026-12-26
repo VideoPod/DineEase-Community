@@ -29,6 +29,154 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html.easy-read {
+  font-size: 125%;
+  color-scheme: light dark;
+}
+
+html.easy-read body {
+  background: #ffffff;
+  color: #000000;
+}
+
+html.easy-read .text-slate-500,
+html.easy-read .text-slate-600,
+html.easy-read .text-slate-400,
+html.easy-read .text-slate-300,
+html.easy-read .text-\[\#1E293B\] {
+  color: #0f172a !important;
+}
+
+html.easy-read .bg-\[\#0F172A\],
+html.easy-read .bg-\[\#0F172A\] .text-white,
+html.easy-read .bg-\[\#0F172A\] .text-slate-200,
+html.easy-read .bg-\[\#0F172A\] .text-slate-300,
+html.easy-read .bg-\[\#0F172A\] .text-slate-400,
+html.easy-read .bg-\[\#003EF7\],
+html.easy-read .bg-\[\#003EF7\].text-white,
+html.easy-read .bg-\[\#006400\],
+html.easy-read .bg-\[\#006400\].text-white {
+  color: #ffffff !important;
+}
+
+html.easy-read .bg-\[\#0F172A\] .text-\[\#FFB612\],
+html.easy-read .bg-\[\#0F172A\] .text-\[\#D4AF37\] {
+  color: #ffb612 !important;
+}
+
+html.easy-read a,
+html.easy-read button,
+html.easy-read input,
+html.easy-read select,
+html.easy-read textarea {
+  line-height: 1.45;
+}
+
+html.easy-read header.app-chrome {
+  background: #000000;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+html.easy-read header.app-chrome .text-slate-300,
+html.easy-read header.app-chrome .text-slate-400,
+html.easy-read header.app-chrome .text-slate-500 {
+  color: #ffffff !important;
+}
+
+html.easy-read .rounded-3xl,
+html.easy-read .rounded-2xl,
+html.easy-read article {
+  border-color: #0f172a;
+}
+
+html.easy-read :focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  html.easy-read,
+  html.easy-read body,
+  html.easy-read #root,
+  html.easy-read .min-h-dvh {
+    background: #000000 !important;
+    color: #ffffff !important;
+  }
+
+  html.easy-read .bg-white,
+  html.easy-read .bg-\[\#F8F9FC\],
+  html.easy-read .bg-white\/95,
+  html.easy-read .bg-slate-100,
+  html.easy-read nav.app-chrome,
+  html.easy-read .rounded-3xl,
+  html.easy-read .rounded-2xl {
+    background: #111111 !important;
+    color: #ffffff !important;
+  }
+
+  html.easy-read .text-\[\#0F172A\],
+  html.easy-read .text-\[\#1E293B\],
+  html.easy-read .text-slate-500,
+  html.easy-read .text-slate-600,
+  html.easy-read .text-slate-400,
+  html.easy-read .text-slate-300 {
+    color: #ffffff !important;
+  }
+
+  html.easy-read a,
+  html.easy-read .text-\[\#003EF7\] {
+    color: #ffb612 !important;
+  }
+
+  html.easy-read input,
+  html.easy-read select,
+  html.easy-read textarea {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-color: #ffffff !important;
+  }
+
+  html.easy-read header.app-chrome,
+  html.easy-read nav.app-chrome {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-color: #ffffff !important;
+  }
+
+  html.easy-read header.app-chrome .text-slate-300,
+  html.easy-read header.app-chrome .text-slate-400,
+  html.easy-read header.app-chrome .text-slate-500 {
+    color: #ffffff !important;
+  }
+
+  html.easy-read .bg-\[\#FFB612\],
+  html.easy-read .bg-\[\#D4AF37\],
+  html.easy-read .from-\[\#D4AF37\],
+  html.easy-read .bg-\[\#FFB612\] .text-\[\#0F172A\],
+  html.easy-read .bg-\[\#D4AF37\] .text-\[\#0F172A\],
+  html.easy-read .from-\[\#D4AF37\] .text-\[\#0F172A\] {
+    color: #0f172a !important;
+  }
+
+  html.easy-read .bg-\[\#FFB612\] {
+    background: #ffb612 !important;
+  }
+
+  html.easy-read .bg-\[\#D4AF37\],
+  html.easy-read .from-\[\#D4AF37\] {
+    background: #d4af37 !important;
+  }
+
+  html.easy-read .border-slate-200,
+  html.easy-read .border-slate-100,
+  html.easy-read .border-\[\#0F172A\],
+  html.easy-read .divide-slate-200 > :not(:last-child),
+  html.easy-read .divide-slate-100 > :not(:last-child) {
+    border-color: #ffffff !important;
+  }
+}
+
 button,
 input,
 select,
@@ -36,9 +184,29 @@ textarea {
   font: inherit;
 }
 
-.safe-bottom {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+@keyframes dish-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
+
+.dish-pop {
+  animation: dish-pop 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-pop {
+    animation: none;
+  }
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));}
 
 @media print {
   body {

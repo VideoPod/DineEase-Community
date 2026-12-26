@@ -1,6 +1,7 @@
 import { CalendarDays, ClipboardList, House, UtensilsCrossed } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { applyEasyRead, readEasyRead } from '../lib/easyRead'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-semibold ${
@@ -9,6 +10,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { pathname } = useLocation()
+  const [easyRead, setEasyRead] = useState(readEasyRead)
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -25,12 +27,29 @@ export function Layout() {
               <span className="hidden text-[11px] text-slate-300 sm:block">Simple Online Reservations & Live Waitlist</span>
             </span>
           </NavLink>
-          <NavLink
-            to="/host"
-            className="shrink-0 rounded-full border border-white/15 bg-[#1E293B] px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white"
-          >
-            Host Dashboard
-          </NavLink>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={easyRead}
+              aria-label={easyRead ? 'Easy Read on, larger text and high contrast' : 'Easy Read, larger text and high contrast'}
+              onClick={() => {
+                const next = !easyRead
+                setEasyRead(next)
+                applyEasyRead(next)
+              }}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFB612] ${
+                easyRead ? 'border-[#FFB612] bg-[#FFB612] text-[#0F172A]' : 'border-white/30 bg-[#1E293B] text-white'
+              }`}
+            >
+              Easy Read
+            </button>
+            <NavLink
+              to="/host"
+              className="rounded-full border border-white/15 bg-[#1E293B] px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white"
+            >
+              Host Dashboard
+            </NavLink>
+          </div>
         </div>
       </header>
 

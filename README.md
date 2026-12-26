@@ -16,9 +16,11 @@ There is **no monthly fee** and **no MySQL database**. The Community Edition run
 - Phone bookings, walk-ins, and one-tap SMS/Call guest links
 - Editable floor plan, table sections, and blackout dates
 - Menu, hours, Packers Game Day Mode, and Friday Fish Fry Mode
+- Featured Menu photo cards with hover, tap, and keyboard preview
+- Optional dietary badges on featured dishes, plus an Easy Read larger-text high-contrast toggle
 - Printable table QR kit and host-stand poster
 - Free restaurant signup form with business owner and project manager contacts
-- Owner Admin panel for incoming signups, venue setup, and guest/host URLs
+- Owner Admin panel for incoming signups, venue setup, featured menu photos, and guest/host URLs
 - Zero-setup PHP + JSON backend, with automatic `localStorage` fallback when PHP is not running
 
 ## Community Edition & The Socrates Challenge™
@@ -89,6 +91,10 @@ Restaurants can request DineEase from **Get DineEase Free for Your Restaurant** 
 `api/signup.php` saves each request to `api/store/signups.json`, rate-limits repeat posts, and emails both contacts plus the optional listing details to the notify address in `api/store/owner-config.php`. If PHP is not running, the same signup is kept in the browser with `localStorage`. The PHP files stay compatible with PHP 8.0.30.
 
 Open **Owner Admin** in the footer (`/admin`). On PHP hosting, `/admin` sends the entered code to `api/signup.php` in the `X-Owner-Key` header and unlocks only when the server returns success. Incoming signup cards show both contacts with tap-to-call and email links, the clickable website or Facebook URL, a badge for public-info permission, and any typed street address, restaurant phone, hours, and cuisine. **Approve & Prefill Venue** copies the restaurant name, city/state, table count, street address, restaurant phone, hours, and cuisine into **+ Add New Venue**. Adding or removing a venue on PHP hosting requires the owner key; each venue’s Host Stand PIN still protects that venue’s dashboard.
+
+Each venue page includes a **Featured Menu**. Hover or keyboard-focus a dish to preview its photo card, or tap/click to pin the card open. Escape closes the preview. Optional dietary tags such as `GF`, `Vegetarian`, `Spicy`, and `Local Favorite` appear as readable badges. Owner Admin can add, edit, or remove featured dishes, including local `/menu/...` photos, `https://` image URLs, and dietary tags. Demo dish photos ship in `public/menu/`.
+
+The header **Easy Read** button turns on larger text and higher contrast across the app. The choice is saved in that browser’s `localStorage`. Easy Read stays readable in bright rooms and, when the device prefers a dark appearance, switches to a dark high-contrast palette that is easier on the eyes in a dim supper club.
 
 Keep the owner code and notification inbox out of Git and out of the browser bundle. Copy `api/store/owner-config.example.php` to `api/store/owner-config.php` on the server and set:
 
