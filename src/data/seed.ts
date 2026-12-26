@@ -7,7 +7,7 @@ import type {
   TableSection,
   Venue,
 } from '../types'
-import { DEFAULT_HOST_PIN, DEFAULT_SECTIONS } from '../types'
+import { DEFAULT_SECTIONS } from '../types'
 
 function hours(spec: Partial<Record<number, [string, string] | 'closed'>>): DayHours[] {
   return [0, 1, 2, 3, 4, 5, 6].map((day) => {
@@ -351,7 +351,7 @@ const RAW_VENUES: Array<Omit<Venue, 'hostPin' | 'sections' | 'blackouts'>> = [
 
 export const VENUES: Venue[] = RAW_VENUES.map((venue) => ({
   ...venue,
-  hostPin: DEFAULT_HOST_PIN,
+  hostPin: '',
   sections: [...DEFAULT_SECTIONS],
   blackouts: [],
 }))

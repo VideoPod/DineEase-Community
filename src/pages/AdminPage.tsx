@@ -64,6 +64,7 @@ export function AdminPage() {
   const [city, setCity] = useState('Green Bay, WI')
   const [phone, setPhone] = useState('')
   const [tagline, setTagline] = useState('')
+  const [hoursNote, setHoursNote] = useState('')
   const [tableCount, setTableCount] = useState('8')
   const [hostPin, setHostPin] = useState('')
   const [venueError, setVenueError] = useState('')
@@ -133,9 +134,10 @@ export function AdminPage() {
   const prefill = async (signup: RestaurantSignup) => {
     setName(signup.restaurantName)
     setCity(signup.cityState || 'Green Bay, WI')
-    setAddress(signup.cityState || '')
-    setPhone(signup.managerPhone || signup.ownerPhone)
-    setTagline('Neighborhood dining')
+    setAddress(signup.streetAddress || signup.cityState || '')
+    setPhone(signup.restaurantPhone || signup.managerPhone || signup.ownerPhone)
+    setTagline(signup.cuisine || 'Neighborhood dining')
+    setHoursNote(signup.hours || '')
     setTableCount(signup.tableCount ? String(signup.tableCount) : '8')
     setHostPin('')
     setSignups(await updateSignupStatus(signup.id, 'approved', php))
@@ -236,6 +238,42 @@ export function AdminPage() {
                   <p className="text-xs text-slate-400">{new Date(signup.createdAt).toLocaleString()}</p>
                 </div>
                 {signup.notes ? <p className="mt-2 text-sm text-slate-600">{signup.notes}</p> : null}
+                {signup.websiteUrl || signup.streetAddress || signup.restaurantPhone || signup.hours || signup.cuisine ? (
+                  <div className="mt-3 rounded-2xl bg-[#F8F9FC] p-3 text-sm">
+                    {signup.websiteUrl ? (
+                      <p>
+                        <a
+                          href={signup.websiteUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-[#003EF7]"
+                        >
+                          {signup.websiteUrl}
+                        </a>
+                        <span
+                          className={`ml-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                            signup.allowSiteImport ? 'bg-[#006400]/10 text-[#006400]' : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {signup.allowSiteImport ? 'Public-info permission granted' : 'No public-info permission'}
+                        </span>
+                      </p>
+                    ) : signup.allowSiteImport ? (
+                      <p className="text-xs font-semibold text-[#006400]">Public-info permission granted</p>
+                    ) : null}
+                    {signup.streetAddress ? <p className="mt-1">Street address: {signup.streetAddress}</p> : null}
+                    {signup.restaurantPhone ? (
+                      <p className="mt-1">
+                        Restaurant phone:{' '}
+                        <a href={telHref(signup.restaurantPhone)} className="font-semibold text-[#003EF7]">
+                          {signup.restaurantPhone}
+                        </a>
+                      </p>
+                    ) : null}
+                    {signup.hours ? <p className="mt-1">Hours: {signup.hours}</p> : null}
+                    {signup.cuisine ? <p className="mt-1">Food style: {signup.cuisine}</p> : null}
+                  </div>
+                ) : null}
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <ContactBlock title="Business Owner" name={signup.ownerName} phone={signup.ownerPhone} email={signup.ownerEmail} />
                   <ContactBlock
@@ -293,6 +331,15 @@ export function AdminPage() {
             <input value={tagline} onChange={(e) => setTagline(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 font-normal" />
           </label>
           <label className="block text-sm font-semibold">
+            Typical hours
+            <input
+              value={hoursNote}
+              onChange={(e) => setHoursNote(e.target.value)}
+              placeholder="Tue–Sun 11am–9pm"
+              className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 font-normal"
+            />
+          </label>
+          <label className="block text-sm font-semibold">
             Tables
             <input value={tableCount} onChange={(e) => setTableCount(e.target.value.replace(/\D/g, ''))} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 font-normal" />
           </label>
@@ -320,6 +367,7 @@ export function AdminPage() {
               city: city.trim() || 'Green Bay, WI',
               phone: phone.trim(),
               tagline: tagline.trim() || 'Neighborhood dining',
+              hoursNote: hoursNote.trim(),
               tableCount: Number(tableCount) || 8,
               hostPin,
             })
@@ -328,6 +376,7 @@ export function AdminPage() {
                 setAddress('')
                 setPhone('')
                 setTagline('')
+                setHoursNote('')
               })
               .catch((error: unknown) => {
                 setVenueError(error instanceof Error ? error.message : 'Could not add venue')

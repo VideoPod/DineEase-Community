@@ -57,6 +57,7 @@ export function VenuePage() {
 
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold">Hours</h2>
+        {venue.hoursNote ? <p className="mt-2 text-sm text-slate-600">{venue.hoursNote}</p> : null}
         <ul className="mt-3 divide-y divide-slate-100 text-sm">
           {venue.hours.map((h) => (
             <li key={h.day} className="flex justify-between py-2">

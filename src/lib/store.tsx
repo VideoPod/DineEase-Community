@@ -21,7 +21,7 @@ import type {
   WaitlistEntry,
   WaitlistStatus,
 } from '../types'
-import { DEFAULT_HOST_PIN, DEFAULT_SECTIONS } from '../types'
+import { DEFAULT_SECTIONS } from '../types'
 import { confirmationCode, slugify, uid } from './ids'
 import { lockHost, readHostAuth, unlockHost } from './hostPin'
 import {
@@ -192,12 +192,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState(loaded)
         stateRef.current = loaded
       },
-      addVenue: async ({ name, address, tagline, city, phone, hostPin, tableCount }) => {
+      addVenue: async ({ name, address, tagline, city, phone, hostPin, tableCount, hoursNote }) => {
         const venueName = name.trim()
         const venueAddress = (address || '').trim() || city?.trim() || 'Green Bay, WI'
         const venueTagline = (tagline || '').trim() || 'Neighborhood dining'
         const venueCity = (city || '').trim() || 'Green Bay, WI'
-        const pin = /^\d{4}$/.test(hostPin || '') ? (hostPin as string) : DEFAULT_HOST_PIN
+        const pin = /^\d{4}$/.test(hostPin || '') ? (hostPin as string) : ''
+        if (!pin) throw new Error('A 4-digit host PIN is required')
         if (modeRef.current === 'php') {
           if (!readOwnerKey()) throw new Error('Owner key required to add a venue')
           const created = await phpAddVenue({
@@ -208,6 +209,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             phone: phone || '',
             hostPin: pin,
             tableCount: tableCount || 8,
+            hoursNote: hoursNote || '',
           })
           const loaded = await loadState('php')
           setState(loaded)
@@ -250,6 +252,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           tagline: venueTagline,
           description: venueTagline,
           phone: phone || '',
+          hoursNote: hoursNote || '',
           badges: [],
           hours: [0, 1, 2, 3, 4, 5, 6].map((day) => ({
             day,
@@ -521,7 +524,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       unlockHostDashboard: async (venueId, pin) => {
         if (modeRef.current === 'php') {
           try {
-            const full = await unlockPhpHost(venueId, pin)
+            const venue = stateRef.current.venues.find((item) => item.id === venueId)
+            const create = venue ? venue.pinSet !== true && !/^\d{4}$/.test(venue.hostPin || '') : false
+            const full = await unlockPhpHost(venueId, pin, create)
             unlockHost(venueId, pin)
             setState(full)
             stateRef.current = full
@@ -531,7 +536,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
         }
         const venue = stateRef.current.venues.find((item) => item.id === venueId)
-        if (!venue || venue.hostPin !== pin) return { ok: false, error: 'That PIN does not match this venue.' }
+        if (!venue) return { ok: false, error: 'That PIN does not match this venue.' }
+        if (!/^\d{4}$/.test(venue.hostPin || '')) {
+          if (!/^\d{4}$/.test(pin)) return { ok: false, error: 'Create a 4-digit host PIN.' }
+          await mutate((draft) => {
+            draft.venues = draft.venues.map((item) => (item.id === venueId ? { ...item, hostPin: pin } : item))
+            return draft
+          })
+          unlockHost(venueId, pin)
+          return { ok: true }
+        }
+        if (venue.hostPin !== pin) return { ok: false, error: 'That PIN does not match this venue.' }
         unlockHost(venueId, pin)
         return { ok: true }
       },

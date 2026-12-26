@@ -47,7 +47,9 @@ export function HostPinGate({ venue, children }: { venue: Venue; children: React
     <div className="mx-auto max-w-md rounded-3xl bg-white p-6 shadow-sm">
       <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">Host stand</p>
       <h1 className="mt-2 text-2xl font-extrabold">{venue.name}</h1>
-      <p className="mt-2 text-sm text-slate-500">Enter the 4-digit PIN to open this venue dashboard.</p>
+      <p className="mt-2 text-sm text-slate-500">
+        {venue.pinSet || venue.hostPin ? 'Enter the 4-digit PIN to open this venue dashboard.' : 'Create a 4-digit PIN for this venue dashboard.'}
+      </p>
       <label className="mt-4 block text-sm font-semibold">
         Host PIN
         <input
@@ -66,7 +68,7 @@ export function HostPinGate({ venue, children }: { venue: Venue; children: React
         disabled={saving}
         className="mt-4 w-full rounded-2xl bg-[#003EF7] py-3 text-sm font-bold text-white hover:bg-[#0029B8]"
       >
-        Unlock dashboard
+        {venue.pinSet || venue.hostPin ? 'Unlock dashboard' : 'Save PIN and open dashboard'}
       </button>
       <Link to="/host" className="mt-3 inline-block text-sm font-semibold text-[#003EF7]">
         ← All venues

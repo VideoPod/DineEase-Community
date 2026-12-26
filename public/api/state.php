@@ -135,8 +135,8 @@ function dineease_pin_matches(?array $state, string $pin, string $venueId): bool
         if (!is_array($venue) || (string) ($venue['id'] ?? '') !== $venueId) {
             continue;
         }
-        $expected = (string) ($venue['hostPin'] ?? '1234');
-        return hash_equals($expected, $pin);
+        $expected = (string) ($venue['hostPin'] ?? '');
+        return preg_match('/^\d{4}$/', $expected) === 1 && hash_equals($expected, $pin);
     }
     return false;
 }
@@ -150,8 +150,8 @@ function dineease_all_pins_match(?array $state, string $pin): bool
         if (!is_array($venue)) {
             continue;
         }
-        $expected = (string) ($venue['hostPin'] ?? '1234');
-        if (!hash_equals($expected, $pin)) {
+        $expected = (string) ($venue['hostPin'] ?? '');
+        if (!preg_match('/^\d{4}$/', $expected) || !hash_equals($expected, $pin)) {
             return false;
         }
     }
@@ -166,6 +166,7 @@ function dineease_host_state(array $state, string $venueId): array
             continue;
         }
         if ((string) ($venue['id'] ?? '') !== $venueId) {
+            $venue['pinSet'] = preg_match('/^\d{4}$/', (string) ($venue['hostPin'] ?? '')) === 1;
             unset($venue['hostPin'], $venue['defaultPinHint']);
         }
         $venues[] = $venue;
@@ -246,7 +247,7 @@ function dineease_merge_host_save(array $current, array $incoming, string $venue
         if ((string) ($venue['id'] ?? '') === $venueId && is_array($incomingVenue)) {
             $nextPin = (string) ($incomingVenue['hostPin'] ?? '');
             if (!preg_match('/^\d{4}$/', $nextPin)) {
-                $incomingVenue['hostPin'] = (string) ($venue['hostPin'] ?? '1234');
+                $incomingVenue['hostPin'] = (string) ($venue['hostPin'] ?? '');
             }
             $venues[] = $incomingVenue;
             continue;
@@ -350,6 +351,7 @@ function dineease_public_state(array $state): array
         if (!is_array($venue)) {
             continue;
         }
+        $venue['pinSet'] = preg_match('/^\d{4}$/', (string) ($venue['hostPin'] ?? '')) === 1;
         unset($venue['hostPin'], $venue['defaultPinHint']);
         $venues[] = $venue;
     }
@@ -555,6 +557,7 @@ try {
         $tableCount = (int) ($body['tableCount'] ?? 8);
         $city = dineease_text($body['city'] ?? '', 80) ?: 'Green Bay, WI';
         $tagline = dineease_text($body['tagline'] ?? '', 160) ?: 'Neighborhood dining';
+        $hoursNote = dineease_text($body['hoursNote'] ?? '', 120);
         $hours = [];
         $open = dineease_text($body['open'] ?? '11:00', 5) ?: '11:00';
         $close = dineease_text($body['close'] ?? '21:00', 5) ?: '21:00';
@@ -570,6 +573,7 @@ try {
             'tagline' => $tagline,
             'description' => $tagline,
             'phone' => dineease_text($body['phone'] ?? '', 40),
+            'hoursNote' => $hoursNote,
             'badges' => [],
             'hours' => $hours,
             'maxCoversPerSlot' => max(8, $tableCount * 2),
@@ -665,6 +669,7 @@ try {
         $body = dineease_body($maxBytes);
         $tryVenue = dineease_text($body['venueId'] ?? '', 80);
         $tryPin = dineease_text($body['pin'] ?? $pin, 4);
+        $createPin = !empty($body['create']);
         if ($tryVenue === '') {
             http_response_code(400);
             echo json_encode(['ok' => false, 'error' => 'Venue required']);
@@ -673,6 +678,39 @@ try {
         if (dineease_pin_locked($rateFile, $tryVenue, $pinLimit, $pinWindow)) {
             http_response_code(429);
             echo json_encode(['ok' => false, 'error' => 'Too many PIN attempts. Try again later.']);
+            exit;
+        }
+        $needsPin = true;
+        if (is_array($state)) {
+            foreach ($state['venues'] as $venue) {
+                if (is_array($venue) && (string) ($venue['id'] ?? '') === $tryVenue) {
+                    $needsPin = !preg_match('/^\d{4}$/', (string) ($venue['hostPin'] ?? ''));
+                    break;
+                }
+            }
+        }
+        if ($needsPin) {
+            if (!$createPin) {
+                http_response_code(401);
+                echo json_encode(['ok' => false, 'error' => 'PIN does not match']);
+                exit;
+            }
+            if (!preg_match('/^\d{4}$/', $tryPin) || $state === null) {
+                http_response_code(400);
+                echo json_encode(['ok' => false, 'error' => 'Create a 4-digit host PIN']);
+                exit;
+            }
+            foreach ($state['venues'] as &$venue) {
+                if (is_array($venue) && (string) ($venue['id'] ?? '') === $tryVenue) {
+                    $venue['hostPin'] = $tryPin;
+                    break;
+                }
+            }
+            unset($venue);
+            $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
+            dineease_write($dataFile, $state);
+            dineease_pin_clear($rateFile, $tryVenue);
+            echo json_encode(['ok' => true, 'state' => dineease_host_state($state, $tryVenue)]);
             exit;
         }
         if (!dineease_pin_matches($state, $tryPin, $tryVenue)) {

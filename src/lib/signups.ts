@@ -15,6 +15,12 @@ export type RestaurantSignup = {
   managerSameAsOwner: boolean
   cityState: string
   tableCount: number | null
+  websiteUrl: string
+  allowSiteImport: boolean
+  streetAddress: string
+  restaurantPhone: string
+  hours: string
+  cuisine: string
   notes: string
   status: SignupStatus
   createdAt: string
@@ -31,16 +37,72 @@ export type SignupInput = {
   managerSameAsOwner: boolean
   cityState: string
   tableCount: string
+  websiteUrl: string
+  allowSiteImport: boolean
+  streetAddress: string
+  restaurantPhone: string
+  hours: string
+  cuisine: string
   notes: string
   website: string
 }
 
+export function normalizeWebsiteUrl(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  const url = new URL(withScheme)
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('Invalid website URL')
+  }
+  return url.toString()
+}
+
 const LOCAL_SIGNUPS = 'dineease.signups.v1'
+
+function asText(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function safeStoredWebsiteUrl(value: unknown): string {
+  const text = asText(value)
+  if (!text) return ''
+  try {
+    return normalizeWebsiteUrl(text)
+  } catch {
+    return ''
+  }
+}
+
+function normalizeSignup(entry: Partial<RestaurantSignup> & { id?: string }): RestaurantSignup {
+  return {
+    id: asText(entry.id) || `sig_${Date.now().toString(36)}`,
+    restaurantName: asText(entry.restaurantName),
+    ownerName: asText(entry.ownerName),
+    ownerPhone: asText(entry.ownerPhone),
+    ownerEmail: asText(entry.ownerEmail),
+    managerName: asText(entry.managerName),
+    managerPhone: asText(entry.managerPhone),
+    managerEmail: asText(entry.managerEmail),
+    managerSameAsOwner: Boolean(entry.managerSameAsOwner),
+    cityState: asText(entry.cityState),
+    tableCount: typeof entry.tableCount === 'number' ? entry.tableCount : null,
+    websiteUrl: safeStoredWebsiteUrl(entry.websiteUrl),
+    allowSiteImport: Boolean(entry.allowSiteImport) && Boolean(safeStoredWebsiteUrl(entry.websiteUrl)),
+    streetAddress: asText(entry.streetAddress),
+    restaurantPhone: asText(entry.restaurantPhone),
+    hours: asText(entry.hours),
+    cuisine: asText(entry.cuisine),
+    notes: asText(entry.notes),
+    status: entry.status === 'approved' || entry.status === 'archived' ? entry.status : 'new',
+    createdAt: asText(entry.createdAt) || new Date().toISOString(),
+  }
+}
 
 function readLocalSignups(): RestaurantSignup[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(LOCAL_SIGNUPS) || '[]') as unknown
-    return Array.isArray(parsed) ? (parsed as RestaurantSignup[]) : []
+    return Array.isArray(parsed) ? parsed.map((entry) => normalizeSignup(entry as Partial<RestaurantSignup>)) : []
   } catch {
     return []
   }
@@ -60,6 +122,12 @@ export async function submitSignup(input: SignupInput, php: boolean): Promise<vo
     managerPhone: same ? input.ownerPhone : input.managerPhone,
     managerEmail: same ? input.ownerEmail : input.managerEmail,
     tableCount: Number(input.tableCount) || 0,
+    websiteUrl: normalizeWebsiteUrl(input.websiteUrl),
+    allowSiteImport: Boolean(input.websiteUrl.trim()) && input.allowSiteImport,
+    streetAddress: input.streetAddress.trim(),
+    restaurantPhone: input.restaurantPhone.trim(),
+    hours: input.hours.trim(),
+    cuisine: input.cuisine.trim(),
   }
   if (php) {
     const res = await fetch(apiUrl('api/signup.php'), {
@@ -83,6 +151,12 @@ export async function submitSignup(input: SignupInput, php: boolean): Promise<vo
     managerSameAsOwner: same,
     cityState: payload.cityState,
     tableCount: payload.tableCount || null,
+    websiteUrl: payload.websiteUrl,
+    allowSiteImport: payload.allowSiteImport,
+    streetAddress: payload.streetAddress,
+    restaurantPhone: payload.restaurantPhone,
+    hours: payload.hours,
+    cuisine: payload.cuisine,
     notes: payload.notes.trim(),
     status: 'new',
     createdAt: new Date().toISOString(),
@@ -101,7 +175,7 @@ export async function loadSignups(php: boolean): Promise<RestaurantSignup[]> {
   if (!res.ok || !data.ok || !Array.isArray(data.signups)) {
     throw new Error(data.error || 'Could not load signups')
   }
-  return data.signups
+  return data.signups.map((entry) => normalizeSignup(entry))
 }
 
 export async function updateSignupStatus(id: string, status: SignupStatus, php: boolean): Promise<RestaurantSignup[]> {
@@ -119,7 +193,7 @@ export async function updateSignupStatus(id: string, status: SignupStatus, php: 
   if (!res.ok || !data.ok || !Array.isArray(data.signups)) {
     throw new Error(data.error || 'Could not update signup')
   }
-  return data.signups
+  return data.signups.map((entry) => normalizeSignup(entry))
 }
 
 export async function verifyOwnerKey(code: string, php: boolean): Promise<{ ok: boolean; error?: string }> {

@@ -61,12 +61,14 @@ export type Venue = {
   tagline: string
   description: string
   phone: string
+  hoursNote?: string
   badges: VenueBadge[]
   hours: DayHours[]
   maxCoversPerSlot: number
   packersGameDayMode: boolean
   fridayFishFryMode: boolean
   hostPin: string
+  pinSet?: boolean
   defaultPinHint?: boolean
   sections: string[]
   blackouts: Blackout[]
@@ -113,5 +115,4 @@ export type AppState = {
 
 export type PersistenceMode = 'local' | 'php'
 
-export const DEFAULT_HOST_PIN = '1234'
 export const DEFAULT_SECTIONS = ['Lambeau Window', 'Main Dining', 'Bar & Lounge', 'Fish Fry Overflow']

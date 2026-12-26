@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HoneypotField } from '../components/HoneypotField'
-import { submitSignup } from '../lib/signups'
+import { normalizeWebsiteUrl, submitSignup } from '../lib/signups'
 import { useStore } from '../lib/store'
 
 export function SignupPage() {
@@ -16,6 +16,13 @@ export function SignupPage() {
   const [managerEmail, setManagerEmail] = useState('')
   const [cityState, setCityState] = useState('')
   const [tableCount, setTableCount] = useState('')
+  const [websiteUrl, setWebsiteUrl] = useState('')
+  const [allowSiteImport, setAllowSiteImport] = useState(false)
+  const [showBlanks, setShowBlanks] = useState(false)
+  const [streetAddress, setStreetAddress] = useState('')
+  const [restaurantPhone, setRestaurantPhone] = useState('')
+  const [hours, setHours] = useState('')
+  const [cuisine, setCuisine] = useState('')
   const [notes, setNotes] = useState('')
   const [website, setWebsite] = useState('')
   const [error, setError] = useState('')
@@ -40,6 +47,13 @@ export function SignupPage() {
       setError('Enter a valid project manager email.')
       return
     }
+    let normalizedUrl = ''
+    try {
+      normalizedUrl = normalizeWebsiteUrl(websiteUrl)
+    } catch {
+      setError('Enter a website or Facebook URL that starts with http:// or https://.')
+      return
+    }
     setSaving(true)
     try {
       await submitSignup(
@@ -54,6 +68,12 @@ export function SignupPage() {
           managerSameAsOwner: sameAsOwner,
           cityState,
           tableCount,
+          websiteUrl: normalizedUrl,
+          allowSiteImport: Boolean(normalizedUrl) && allowSiteImport,
+          streetAddress,
+          restaurantPhone,
+          hours,
+          cuisine,
           notes,
           website,
         },
@@ -119,9 +139,7 @@ export function SignupPage() {
         </div>
 
         <div className="mt-4 rounded-2xl bg-[#F8F9FC] p-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-bold">Project manager / point of contact</h2>
-          </div>
+          <h2 className="font-bold">Project manager / point of contact</h2>
           <label className="mt-3 flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={sameAsOwner} onChange={(e) => setSameAsOwner(e.target.checked)} />
             Same as Business Owner
@@ -163,6 +181,75 @@ export function SignupPage() {
             <input value={tableCount} onChange={(e) => setTableCount(e.target.value.replace(/\D/g, ''))} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5" />
           </label>
         </div>
+
+        <div className="mt-4 rounded-2xl bg-[#F8F9FC] p-4">
+          <label className="block text-sm font-semibold">
+            Website or Facebook Page URL
+            <input
+              value={websiteUrl}
+              onChange={(e) => {
+                const next = e.target.value
+                setWebsiteUrl(next)
+                if (next.trim() && !websiteUrl.trim()) setAllowSiteImport(true)
+                if (!next.trim()) setAllowSiteImport(false)
+              }}
+              placeholder="myrestaurant.com"
+              className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 font-normal"
+            />
+          </label>
+          <label className="mt-3 flex items-start gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={allowSiteImport}
+              onChange={(e) => setAllowSiteImport(e.target.checked)}
+            />
+            <span>Yes, you have permission to pull our public address, phone, and hours from our website or Facebook page to set up our free DineEase listing.</span>
+          </label>
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-slate-200 p-4">
+          <button
+            type="button"
+            onClick={() => setShowBlanks((value) => !value)}
+            className="text-left text-sm font-bold text-[#003EF7]"
+          >
+            No website? Fill in these quick blanks instead (all optional)
+          </button>
+          {showBlanks ? (
+            <div className="mt-3 space-y-3">
+              <label className="block text-sm font-semibold">
+                Street Address
+                <input value={streetAddress} onChange={(e) => setStreetAddress(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 font-normal" />
+              </label>
+              <label className="block text-sm font-semibold">
+                Public Restaurant Phone
+                <input value={restaurantPhone} onChange={(e) => setRestaurantPhone(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 font-normal" />
+              </label>
+              <label className="block text-sm font-semibold">
+                Typical Hours
+                <input
+                  value={hours}
+                  onChange={(e) => setHours(e.target.value)}
+                  placeholder="Tue–Sun 11am–9pm"
+                  className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 font-normal"
+                />
+              </label>
+              <label className="block text-sm font-semibold">
+                Food Style / Vibe
+                <input
+                  value={cuisine}
+                  onChange={(e) => setCuisine(e.target.value)}
+                  placeholder="Supper Club, Burgers & Fish Fry"
+                  className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 font-normal"
+                />
+              </label>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-slate-500">Street address, public phone, hours, and food style. All optional.</p>
+          )}
+        </div>
+
         <label className="mt-4 block text-sm font-semibold">
           Optional notes
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 text-sm" />

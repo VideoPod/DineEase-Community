@@ -6,7 +6,7 @@ Powered by Real Wisconsin Website Design • Green Bay, WI
 
 DineEase is a lean, mobile-first Progressive Web App for restaurants and cafes. Guests can book a table or join a live waitlist. Hosts get a PIN-protected dashboard with phone bookings, walk-ins, one-tap SMS/Call ready links, an editable floor plan, blackout dates, waitlist tools, menu and hours, and a printable table QR kit.
 
-There is **no monthly fee** and **no MySQL database**. The Community Edition runs as a static site with browser storage, and the same build can use a tiny PHP 8+ JSON API on ordinary shared hosting such as 20i.
+There is **no monthly fee** and **no MySQL database**. The Community Edition runs as a static site with browser storage, and the same build can use a tiny PHP 8.0+ JSON API on ordinary shared hosting such as 20i.
 
 ## Features
 
@@ -42,7 +42,7 @@ The app ships with Green Bay sample venues, menus, reservations, and waitlist pa
 - The Sardine Can
 - Dead Head Bar & Grill
 
-Sample guest names and contact details are fictional demo data. Change each venue host PIN in Menu & Hours after unlocking.
+Sample guest names and contact details are fictional demo data. Demo venues start without a shipped host PIN. Open a venue dashboard and create a 4-digit PIN on the first visit, then change it later in Menu & Hours.
 
 ## 5-minute 20i / PHP shared-hosting install
 
@@ -53,7 +53,7 @@ Sample guest names and contact details are fictional demo data. Change each venu
    npm run build
    ```
 
-2. **Upload the contents of `dist/`** into `public_html` on 20i, or unzip the 20i deploy package into `public_html/dineease`. Keep these together:
+2. **Upload the contents of `dist/`** into the site document root. For `https://dineease.realwis.com/`, that document root is `/`, so the Vite base path and `.htaccess` both use `/`. Keep these together:
 
    - `index.html` and `assets/`
    - `.htaccess`
@@ -82,10 +82,13 @@ Restaurants can request DineEase from **Get DineEase Free for Your Restaurant** 
 
 1. **Business Owner:** name, phone, and email (required)
 2. **Project Manager / Point of Contact:** name, phone, and email, or **Same as Business Owner**
+3. **Optional Website or Facebook Page URL:** `myrestaurant.com` is saved as `https://myrestaurant.com`. Only `http://` and `https://` URLs are accepted.
+4. **Optional public-info permission:** a checkbox lets the restaurant allow DineEase to use the public address, phone, and hours from that page. The live site does **not** scrape the URL automatically; a person reviews the signup first.
+5. **No website? Fill in these quick blanks instead (all optional):** street address, public restaurant phone, typical hours, and food style / vibe.
 
-`api/signup.php` saves each request to `api/store/signups.json`, rate-limits repeat posts, and emails both contacts to `DINEEASE_NOTIFY_EMAIL`. If PHP is not running, the same signup is kept in the browser with `localStorage`.
+`api/signup.php` saves each request to `api/store/signups.json`, rate-limits repeat posts, and emails both contacts plus the optional listing details to the notify address in `api/store/owner-config.php`. If PHP is not running, the same signup is kept in the browser with `localStorage`. The PHP files stay compatible with PHP 8.0.30.
 
-Open **Owner Admin** in the footer (`/admin`). On PHP hosting, `/admin` sends the entered code to `api/signup.php` in the `X-Owner-Key` header and unlocks only when the server returns success. Incoming signup cards show both contacts with tap-to-call and email links. **Approve & Prefill Venue** copies the restaurant into **+ Add New Venue**. Adding or removing a venue on PHP hosting requires the owner key; each venue’s Host Stand PIN still protects that venue’s dashboard.
+Open **Owner Admin** in the footer (`/admin`). On PHP hosting, `/admin` sends the entered code to `api/signup.php` in the `X-Owner-Key` header and unlocks only when the server returns success. Incoming signup cards show both contacts with tap-to-call and email links, the clickable website or Facebook URL, a badge for public-info permission, and any typed street address, restaurant phone, hours, and cuisine. **Approve & Prefill Venue** copies the restaurant name, city/state, table count, street address, restaurant phone, hours, and cuisine into **+ Add New Venue**. Adding or removing a venue on PHP hosting requires the owner key; each venue’s Host Stand PIN still protects that venue’s dashboard.
 
 Keep the owner code and notification inbox out of Git and out of the browser bundle. Copy `api/store/owner-config.example.php` to `api/store/owner-config.php` on the server and set:
 
@@ -101,7 +104,7 @@ When PHP is not running, `/admin` uses a browser-local demo passphrase stored on
 
 ### Host PIN on PHP hosting
 
-Each venue dashboard asks for its 4-digit host PIN. Change the PIN in Menu & Hours after unlocking. The PHP API checks that PIN before returning guest details or accepting host edits.
+Each venue dashboard asks for its 4-digit host PIN. If a venue has no PIN yet, the first host visit creates one. Change the PIN in Menu & Hours after unlocking. The PHP API checks that PIN before returning guest details or accepting host edits. New venues must be created with a 4-digit PIN.
 
 ## Local development
 
@@ -121,4 +124,4 @@ Local Vite preview does not execute PHP, so DineEase falls back to `localStorage
 
 ## Stack
 
-React, Vite, Tailwind CSS, and optional PHP 8+ with no database.
+React, Vite, Tailwind CSS, and optional PHP 8.0+ with no database.

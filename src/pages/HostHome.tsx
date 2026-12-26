@@ -11,6 +11,7 @@ export function HostHome() {
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
   const [tagline, setTagline] = useState('')
+  const [newPin, setNewPin] = useState('')
   const [pin, setPin] = useState('')
   const [pinError, setPinError] = useState('')
   const needsPhpUnlock = mode === 'php' && !readHostAuth()
@@ -22,6 +23,7 @@ export function HostHome() {
       return
     }
     for (const venue of state.venues) {
+      if (venue.pinSet === false || (!venue.hostPin && venue.pinSet !== true)) continue
       const result = await unlockHostDashboard(venue.id, pin)
       if (result.ok) {
         setPinError('')
@@ -118,16 +120,23 @@ export function HostHome() {
             placeholder="Short tagline"
             className="rounded-2xl border border-slate-200 px-3 py-2.5"
           />
+          <input
+            value={newPin}
+            onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            placeholder="4-digit host PIN"
+            className="rounded-2xl border border-slate-200 px-3 py-2.5"
+          />
         </div>
         <button
           type="button"
           disabled={!canAddVenue}
           onClick={() => {
-            if (!name.trim() || !canAddVenue) return
+            if (!name.trim() || !canAddVenue || !/^\d{4}$/.test(newPin)) return
             void addVenue({
               name: name.trim(),
               address: address.trim() || 'Green Bay, WI',
               tagline: tagline.trim() || 'Neighborhood dining',
+              hostPin: newPin,
             }).then((venue) => navigate(`/host/${venue.slug}`))
           }}
           className="mt-3 rounded-full bg-[#003EF7] px-4 py-2 text-sm font-semibold text-white disabled:bg-slate-300"

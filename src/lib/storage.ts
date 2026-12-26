@@ -158,11 +158,11 @@ export async function savePhpState(state: AppState, expectedVersion: number, boo
   return normalizeState(data.state)
 }
 
-export async function unlockPhpHost(venueId: string, pin: string): Promise<AppState> {
+export async function unlockPhpHost(venueId: string, pin: string, create = false): Promise<AppState> {
   const res = await fetch(`${PHP_URL}?action=unlock`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ venueId, pin }),
+    body: JSON.stringify({ venueId, pin, create }),
   })
   const data = (await res.json()) as { ok?: boolean; state?: AppState; error?: string }
   if (!res.ok || !data.ok || !isAppState(data.state)) {
@@ -242,6 +242,7 @@ export type OwnerVenueInput = {
   phone?: string
   hostPin?: string
   tableCount?: number
+  hoursNote?: string
 }
 
 export async function phpAddVenue(input: OwnerVenueInput): Promise<Venue> {

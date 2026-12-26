@@ -26,6 +26,7 @@ function normalizeVenue(venue: Venue): Venue {
   return {
     ...venue,
     hostPin,
+    pinSet: venue.pinSet === true || /^\d{4}$/.test(hostPin),
     sections,
     blackouts: Array.isArray(venue.blackouts) ? venue.blackouts : [],
   }

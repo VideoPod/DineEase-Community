@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 declare(strict_types=1);
 
 require_once __DIR__ . '/store/load-owner-config.php';
@@ -79,6 +79,30 @@ function signup_email_ok(string $email): bool
     return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
 }
 
+function signup_is_list(array $value): bool
+{
+    return $value === [] || array_keys($value) === range(0, count($value) - 1);
+}
+
+function signup_url($value): string
+{
+    $text = signup_text($value, 200);
+    if ($text === '') {
+        return '';
+    }
+    if (!preg_match('#^https?://#i', $text)) {
+        $text = 'https://' . $text;
+    }
+    if (filter_var($text, FILTER_VALIDATE_URL) === false) {
+        return '';
+    }
+    $scheme = strtolower((string) parse_url($text, PHP_URL_SCHEME));
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return '';
+    }
+    return $text;
+}
+
 function signup_client_ip(): string
 {
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
@@ -132,6 +156,12 @@ function signup_notify(array $entry): bool
         'Restaurant: ' . $restaurant,
         'City & State: ' . (string) ($entry['cityState'] ?? ''),
         'Approximate tables / seats: ' . (string) ($entry['tableCount'] ?? ''),
+        'Website or Facebook: ' . (string) ($entry['websiteUrl'] ?? ''),
+        'Permission to use public site info: ' . (!empty($entry['allowSiteImport']) ? 'yes' : 'no'),
+        'Street Address: ' . (string) ($entry['streetAddress'] ?? ''),
+        'Public Restaurant Phone: ' . (string) ($entry['restaurantPhone'] ?? ''),
+        'Typical Hours: ' . (string) ($entry['hours'] ?? ''),
+        'Food Style / Vibe: ' . (string) ($entry['cuisine'] ?? ''),
         'Notes: ' . (string) ($entry['notes'] ?? ''),
         '',
         'Business Owner',
@@ -180,7 +210,7 @@ if ($lock === false || !flock($lock, LOCK_EX)) {
 try {
     $signups = signup_read($signupFile);
     if (!isset($signups['entries']) || !is_array($signups['entries'])) {
-        $signups = ['entries' => ($signups === [] || array_keys($signups) === range(0, count($signups) - 1)) ? $signups : []];
+        $signups = ['entries' => signup_is_list($signups) ? $signups : []];
     }
 
     if ($method === 'GET') {
@@ -250,6 +280,18 @@ try {
         $cityState = 'Green Bay, WI';
     }
     $tableCount = (int) ($body['tableCount'] ?? 0);
+    $rawUrl = signup_text($body['websiteUrl'] ?? '', 200);
+    $websiteUrl = signup_url($rawUrl);
+    if ($rawUrl !== '' && $websiteUrl === '') {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'Enter a website or Facebook URL that starts with http:// or https://']);
+        exit;
+    }
+    $allowSiteImport = $websiteUrl !== '' && !empty($body['allowSiteImport']);
+    $streetAddress = signup_text($body['streetAddress'] ?? '', 160);
+    $restaurantPhone = signup_text($body['restaurantPhone'] ?? '', 40);
+    $hours = signup_text($body['hours'] ?? '', 120);
+    $cuisine = signup_text($body['cuisine'] ?? '', 120);
     $notes = signup_text($body['notes'] ?? '', 500);
 
     if ($restaurantName === '' || $ownerName === '' || $ownerPhone === '' || !signup_email_ok($ownerEmail)) {
@@ -275,6 +317,12 @@ try {
         'managerSameAsOwner' => $sameAsOwner,
         'cityState' => $cityState,
         'tableCount' => $tableCount > 0 ? $tableCount : null,
+        'websiteUrl' => $websiteUrl,
+        'allowSiteImport' => $allowSiteImport,
+        'streetAddress' => $streetAddress,
+        'restaurantPhone' => $restaurantPhone,
+        'hours' => $hours,
+        'cuisine' => $cuisine,
         'notes' => $notes,
         'status' => 'new',
         'createdAt' => gmdate('c'),
