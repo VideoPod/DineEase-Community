@@ -34,8 +34,7 @@ export function HomePage() {
         <p className="text-xs font-semibold tracking-[0.22em] text-[#FFB612] uppercase">Green Bay hospitality</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Book a table or join the live waitlist</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">
-          DineEase keeps reservations, walk-ins, and the host stand in one calm place — with a complimentary
-          tabletop game while you wait.
+          Simple online reservations and live waitlists — plus a free table game for your guests while they wait.
         </p>
         <Link
           to="/signup"
