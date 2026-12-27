@@ -435,6 +435,50 @@ function signup_notify(array $entry): bool
     return @mail($NOTIFY_EMAIL, $subject, implode("\n", $lines), implode("\r\n", $headers));
 }
 
+function signup_send_received(array $entry): bool
+{
+    $recipients = signup_recipients($entry);
+    if ($recipients === []) {
+        return false;
+    }
+    global $NOTIFY_EMAIL, $MAIL_FROM;
+    $restaurant = signup_header_safe((string) ($entry['restaurantName'] ?? 'your restaurant'));
+    $ownerName = trim((string) ($entry['ownerName'] ?? ''));
+    $greeting = $ownerName !== '' ? 'Hi ' . $ownerName . ',' : 'Hello,';
+    $contactEmail = signup_email_ok($NOTIFY_EMAIL) && $NOTIFY_EMAIL !== 'owner@example.com'
+        ? $NOTIFY_EMAIL
+        : 'murph@realwis.com';
+
+    $subject = 'Welcome to DineEase — We received your signup for ' . $restaurant;
+    $lines = [
+        $greeting,
+        '',
+        'Thank you for signing up ' . $restaurant . ' for DineEase! I have your details and will review everything so we can get your free restaurant page set up.',
+        '',
+        'Next Step — Your Dish Photos (Completely Up to You):',
+        'One of the best parts of your DineEase page is the clean, easy-to-read photo menu that makes your food look irresistible. Whenever you are ready, you have two easy choices:',
+        '',
+        '1. Reply to this email — or text (920) 785-1219 — with 4 to 6 photos of your favorite dishes, OR',
+        '2. Reply and let me know it is okay to use the food photos you are currently using on your own website or Facebook page.',
+        '',
+        'You are completely in charge of your business and your listing. Nothing goes on your menu or goes live without your approval, and you can swap or update photos anytime you like.',
+        '',
+        'Once I have your page ready, I will send over your live links and 4-digit Host PIN. If you have any questions in the meantime, just reply to this email or give me a call or text.',
+        '',
+        'Best,',
+        'Jim Murphy',
+        'Real Wisconsin Website Design',
+        '(920) 785-1219 | ' . $contactEmail,
+        'https://realwis.com/',
+    ];
+    $headers = [
+        'From: ' . signup_header_safe($MAIL_FROM),
+        'Reply-To: ' . signup_header_safe($contactEmail),
+        'Content-Type: text/plain; charset=UTF-8',
+    ];
+    return @mail(implode(', ', $recipients), $subject, implode("\n", $lines), implode("\r\n", $headers));
+}
+
 function signup_send_welcome(array $entry, string $venueSlug, string $hostPin, string $baseUrl): bool
 {
     $recipients = signup_recipients($entry);
@@ -465,12 +509,21 @@ function signup_send_welcome(array $entry, string $venueSlug, string $hostPin, s
         '',
         'Your 4-Digit Host PIN: ' . $hostPin,
         '',
-        'Keep that Host PIN handy at your host stand so your team can manage bookings, walk-ins, and wait times anytime. If you would like any tweaks to your hours, tables, or menu photos, just reply to this email or give me a call.',
+        'Keep that Host PIN handy at your host stand so your team can manage bookings, walk-ins, and wait times anytime.',
+        '',
+        'Your Dish Photos (Completely Up to You):',
+        'If you have not sent dish photos yet — or ever want to swap them out — you have two easy choices:',
+        '',
+        '1. Reply to this email — or text (920) 785-1219 — with 4 to 6 photos of your favorite dishes, OR',
+        '2. Reply and let me know it is okay to use the food photos you are currently using on your own website or Facebook page.',
+        '',
+        'You are completely in charge of your business and your listing. Nothing goes on your menu without your approval, and you can request tweaks to your hours, tables, or menu photos anytime.',
         '',
         'Best,',
         'Jim Murphy',
         'Real Wisconsin Website Design',
         '(920) 785-1219 | ' . $contactEmail,
+        'https://realwis.com/',
     ];
     $headers = [
         'From: ' . signup_header_safe($MAIL_FROM),
@@ -750,7 +803,8 @@ try {
         exit;
     }
     $mailed = signup_notify($entry);
-    echo json_encode(['ok' => true, 'id' => $entry['id'], 'mailed' => $mailed]);
+    $ownerMailed = signup_send_received($entry);
+    echo json_encode(['ok' => true, 'id' => $entry['id'], 'mailed' => $mailed, 'ownerMailed' => $ownerMailed]);
 } finally {
     flock($lock, LOCK_UN);
     fclose($lock);
