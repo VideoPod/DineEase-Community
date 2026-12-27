@@ -44,7 +44,6 @@ export function HostHome() {
         <h1 className="mt-2 text-3xl font-extrabold">DineEase dashboard</h1>
         <p className="mt-2 text-sm text-slate-300">
           Choose a venue to manage reservations, the floor plan, and the live waitlist.
-          Persistence: {mode === 'php' ? 'PHP JSON on this host' : 'this browser (demo / localStorage)'}.
         </p>
       </section>
 

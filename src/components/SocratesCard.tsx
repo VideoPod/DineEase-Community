@@ -10,7 +10,7 @@ export function SocratesCard({ variant }: Props) {
   const title = 'Waiting for your table? Play The Socrates Challenge!'
   const detail =
     variant === 'booking'
-      ? 'A free tabletop teaser for couples and friends. Pass the phone, see how well you know each other, and enjoy the wait while the kitchen gets your table ready.'
+      ? 'A free table game for couples and friends. Pass the phone, see how well you know each other, and enjoy the wait while the kitchen gets your table ready.'
       : 'Keep the table laughing while you wait. No signup — just a few quick questions made for couples and friends sharing a night out.'
 
   return (
