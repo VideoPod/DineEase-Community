@@ -1,7 +1,7 @@
-import { apiUrl } from './api'
+import { apiUrl, appPath } from './api'
 import { demoPassphraseMatches, readOwnerKey } from './owner'
 
-export type SignupStatus = 'new' | 'approved' | 'archived'
+export type SignupStatus = 'new' | 'needs_changes' | 'approved' | 'archived'
 
 export type RestaurantSignup = {
   id: string
@@ -24,6 +24,11 @@ export type RestaurantSignup = {
   notes: string
   status: SignupStatus
   createdAt: string
+  approvedAt?: string
+  venueSlug?: string
+  hostPin?: string
+  reviewNote?: string
+  reviewedAt?: string
 }
 
 export type SignupInput = {
@@ -47,6 +52,19 @@ export type SignupInput = {
   website: string
 }
 
+export type ApproveSignupResult = {
+  signups: RestaurantSignup[]
+  venueSlug: string
+  hostPin: string
+  createdVenue: boolean
+  mailed: boolean
+}
+
+export type RequestChangesResult = {
+  signups: RestaurantSignup[]
+  mailed: boolean
+}
+
 export function normalizeWebsiteUrl(value: string): string {
   const trimmed = value.trim()
   if (!trimmed) return ''
@@ -56,6 +74,78 @@ export function normalizeWebsiteUrl(value: string): string {
     throw new Error('Invalid website URL')
   }
   return url.toString()
+}
+
+export function generateCleanHostPin(): string {
+  const blocked = new Set([
+    '0000', '1111', '2222', '3333', '4444', '5555',
+    '6666', '7777', '8888', '9999', '1234', '4321',
+  ])
+  for (let i = 0; i < 20; i += 1) {
+    const pin = String(Math.floor(1000 + Math.random() * 9000))
+    if (!blocked.has(pin)) return pin
+  }
+  return '4829'
+}
+
+export function buildWelcomeMessage(
+  signup: RestaurantSignup,
+  venueSlug: string,
+  hostPin: string,
+  origin: string,
+): string {
+  const greeting = signup.ownerName.trim() ? `Hi ${signup.ownerName.trim()},` : 'Hello,'
+  const cleanOrigin = origin.replace(/\/$/, '')
+  const publicUrl = `${cleanOrigin}${appPath(`/venue/${venueSlug}`)}`
+  const hostUrl = `${cleanOrigin}${appPath(`/host/${venueSlug}`)}`
+  return [
+    greeting,
+    '',
+    `Great news — your DineEase page for ${signup.restaurantName} is live!`,
+    '',
+    'Your Public Restaurant Page:',
+    publicUrl,
+    '',
+    'Your Host Dashboard (reservations, live waitlist & tables):',
+    hostUrl,
+    '',
+    `Your 4-Digit Host PIN: ${hostPin}`,
+    '',
+    'Keep that Host PIN handy at your host stand so your team can manage bookings, walk-ins, and wait times anytime. If you would like any tweaks to your hours, tables, or menu photos, just reply to this message or give me a call.',
+    '',
+    'Best,',
+    'Jim Murphy',
+    'Real Wisconsin Website Design',
+    '(920) 785-1219 | murph@realwis.com',
+  ].join('\n')
+}
+
+export function buildChangesMessage(
+  signup: RestaurantSignup,
+  note: string,
+  origin: string,
+): string {
+  const greeting = signup.ownerName.trim() ? `Hi ${signup.ownerName.trim()},` : 'Hello,'
+  const cleanOrigin = origin.replace(/\/$/, '')
+  const signupUrl = `${cleanOrigin}${appPath('/signup')}`
+  return [
+    greeting,
+    '',
+    `Thanks for submitting ${signup.restaurantName} to DineEase! Before we flip your page live, could you send over a quick update?`,
+    '',
+    'Note from Jim:',
+    note.trim(),
+    '',
+    'You can reply directly to murph@realwis.com, call/text (920) 785-1219, or resubmit the quick form here:',
+    signupUrl,
+    '',
+    'Once we have that, I will get your listing right up and live.',
+    '',
+    'Best,',
+    'Jim Murphy',
+    'Real Wisconsin Website Design',
+    '(920) 785-1219 | murph@realwis.com',
+  ].join('\n')
 }
 
 const LOCAL_SIGNUPS = 'dineease.signups.v1'
@@ -72,6 +162,13 @@ function safeStoredWebsiteUrl(value: unknown): string {
   } catch {
     return ''
   }
+}
+
+function normalizeStatus(value: unknown): SignupStatus {
+  if (value === 'approved' || value === 'archived' || value === 'needs_changes') {
+    return value
+  }
+  return 'new'
 }
 
 function normalizeSignup(entry: Partial<RestaurantSignup> & { id?: string }): RestaurantSignup {
@@ -94,8 +191,13 @@ function normalizeSignup(entry: Partial<RestaurantSignup> & { id?: string }): Re
     hours: asText(entry.hours),
     cuisine: asText(entry.cuisine),
     notes: asText(entry.notes),
-    status: entry.status === 'approved' || entry.status === 'archived' ? entry.status : 'new',
+    status: normalizeStatus(entry.status),
     createdAt: asText(entry.createdAt) || new Date().toISOString(),
+    approvedAt: asText(entry.approvedAt) || undefined,
+    venueSlug: asText(entry.venueSlug) || undefined,
+    hostPin: asText(entry.hostPin) || undefined,
+    reviewNote: asText(entry.reviewNote) || undefined,
+    reviewedAt: asText(entry.reviewedAt) || undefined,
   }
 }
 
@@ -194,6 +296,102 @@ export async function updateSignupStatus(id: string, status: SignupStatus, php: 
     throw new Error(data.error || 'Could not update signup')
   }
   return data.signups.map((entry) => normalizeSignup(entry))
+}
+
+export async function approveSignup(
+  id: string,
+  php: boolean,
+  localVenue?: { venueSlug: string; hostPin: string; createdVenue: boolean },
+): Promise<ApproveSignupResult> {
+  if (!php) {
+    if (!localVenue) throw new Error('Could not activate venue in demo mode')
+    const now = new Date().toISOString()
+    const next = readLocalSignups().map((entry) =>
+      entry.id === id
+        ? {
+            ...entry,
+            status: 'approved' as const,
+            approvedAt: now,
+            venueSlug: localVenue.venueSlug,
+            hostPin: localVenue.hostPin,
+          }
+        : entry,
+    )
+    writeLocalSignups(next)
+    return {
+      signups: next,
+      venueSlug: localVenue.venueSlug,
+      hostPin: localVenue.hostPin,
+      createdVenue: localVenue.createdVenue,
+      mailed: false,
+    }
+  }
+  const res = await fetch(apiUrl('api/signup.php'), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-Owner-Key': readOwnerKey() },
+    body: JSON.stringify({ id, action: 'approve' }),
+  })
+  const data = (await res.json()) as {
+    ok?: boolean
+    signups?: RestaurantSignup[]
+    venueSlug?: string
+    hostPin?: string
+    createdVenue?: boolean
+    mailed?: boolean
+    error?: string
+  }
+  if (!res.ok || !data.ok || !Array.isArray(data.signups) || !data.venueSlug || !data.hostPin) {
+    throw new Error(data.error || 'Could not approve signup')
+  }
+  return {
+    signups: data.signups.map((entry) => normalizeSignup(entry)),
+    venueSlug: data.venueSlug,
+    hostPin: data.hostPin,
+    createdVenue: Boolean(data.createdVenue),
+    mailed: Boolean(data.mailed),
+  }
+}
+
+export async function requestSignupChanges(
+  id: string,
+  note: string,
+  php: boolean,
+): Promise<RequestChangesResult> {
+  const cleanNote = note.trim()
+  if (!cleanNote) throw new Error('Please enter a short note for the restaurant owner.')
+  if (!php) {
+    const now = new Date().toISOString()
+    const next = readLocalSignups().map((entry) =>
+      entry.id === id
+        ? {
+            ...entry,
+            status: 'needs_changes' as const,
+            reviewNote: cleanNote,
+            reviewedAt: now,
+          }
+        : entry,
+    )
+    writeLocalSignups(next)
+    return { signups: next, mailed: false }
+  }
+  const res = await fetch(apiUrl('api/signup.php'), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-Owner-Key': readOwnerKey() },
+    body: JSON.stringify({ id, action: 'request_changes', note: cleanNote }),
+  })
+  const data = (await res.json()) as {
+    ok?: boolean
+    signups?: RestaurantSignup[]
+    mailed?: boolean
+    error?: string
+  }
+  if (!res.ok || !data.ok || !Array.isArray(data.signups)) {
+    throw new Error(data.error || 'Could not send note')
+  }
+  return {
+    signups: data.signups.map((entry) => normalizeSignup(entry)),
+    mailed: Boolean(data.mailed),
+  }
 }
 
 export async function verifyOwnerKey(code: string, php: boolean): Promise<{ ok: boolean; error?: string }> {

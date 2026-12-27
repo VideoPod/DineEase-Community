@@ -49,10 +49,25 @@ function signup_write(string $file, array $data): bool
     return file_put_contents($tmp, $encoded, LOCK_EX) !== false && rename($tmp, $file);
 }
 
+function signup_write_compact(string $file, array $data): bool
+{
+    $encoded = json_encode($data, JSON_UNESCAPED_SLASHES);
+    if ($encoded === false) {
+        return false;
+    }
+    $tmp = $file . '.tmp';
+    return file_put_contents($tmp, $encoded, LOCK_EX) !== false && rename($tmp, $file);
+}
+
 function signup_header(string $name): string
 {
     $key = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
     return isset($_SERVER[$key]) ? trim((string) $_SERVER[$key]) : '';
+}
+
+function signup_header_safe(string $value): string
+{
+    return trim(str_replace(["\r", "\n"], ' ', $value));
 }
 
 function signup_owner_ok(): bool
@@ -103,6 +118,241 @@ function signup_url($value): string
     return $text;
 }
 
+function signup_base_url(): string
+{
+    $host = trim((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $host = preg_replace('/[^a-zA-Z0-9\.\-:]/', '', $host);
+    if (
+        !is_string($host)
+        || $host === ''
+        || stripos($host, 'localhost') === 0
+        || strpos($host, '127.0.0.1') === 0
+    ) {
+        return 'https://dineease.realwis.com';
+    }
+    return 'https://' . $host;
+}
+
+function signup_recipients(array $entry): array
+{
+    $emails = [];
+    $seen = [];
+    foreach (['ownerEmail', 'managerEmail'] as $field) {
+        $email = signup_header_safe((string) ($entry[$field] ?? ''));
+        if (!signup_email_ok($email)) {
+            continue;
+        }
+        $lower = strtolower($email);
+        if (!isset($seen[$lower])) {
+            $seen[$lower] = true;
+            $emails[] = $email;
+        }
+    }
+    return $emails;
+}
+
+function signup_slugify(string $name): string
+{
+    $slug = strtolower(trim($name));
+    $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
+    $slug = is_string($slug) ? trim($slug, '-') : '';
+    return $slug !== '' ? $slug : 'new-venue';
+}
+
+function signup_generate_pin(): string
+{
+    $blocked = [
+        '0000', '1111', '2222', '3333', '4444', '5555',
+        '6666', '7777', '8888', '9999', '1234', '4321',
+    ];
+    for ($i = 0; $i < 20; $i += 1) {
+        $pin = str_pad((string) random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
+        if (!in_array($pin, $blocked, true)) {
+            return $pin;
+        }
+    }
+    return '4829';
+}
+
+function signup_make_tables(int $tableCount): array
+{
+    $count = max(1, min(40, $tableCount > 0 ? $tableCount : 8));
+    $tables = [];
+    for ($i = 1; $i <= $count; $i += 1) {
+        $section = $i <= (int) ceil($count * 0.6) ? 'Main Dining' : 'Bar & Lounge';
+        $tables[] = [
+            'id' => 'tbl_' . bin2hex(random_bytes(4)),
+            'name' => ($section === 'Main Dining' ? 'M' : 'B') . $i,
+            'seats' => $i % 3 === 0 ? 2 : 4,
+            'section' => $section,
+            'status' => 'available',
+        ];
+    }
+    return $tables;
+}
+
+function signup_ensure_venue(string $storeDir, array $entry): array
+{
+    $stateFile = $storeDir . '/dineease-state.json';
+    $seedFile = $storeDir . '/seed-state.json';
+    $stateLockFile = $storeDir . '/dineease-state.lock';
+
+    $stateLock = fopen($stateLockFile, 'c+');
+    if ($stateLock === false || !flock($stateLock, LOCK_EX)) {
+        return ['ok' => false, 'error' => 'Could not lock venue store'];
+    }
+
+    try {
+        $state = signup_read($stateFile);
+        if (!isset($state['venues']) || !is_array($state['venues'])) {
+            $seed = signup_read($seedFile);
+            if (isset($seed['venues']) && is_array($seed['venues'])) {
+                $state = $seed;
+            } else {
+                $state = ['venues' => [], 'reservations' => [], 'waitlist' => [], 'version' => 0];
+            }
+        }
+        if (!isset($state['reservations']) || !is_array($state['reservations'])) {
+            $state['reservations'] = [];
+        }
+        if (!isset($state['waitlist']) || !is_array($state['waitlist'])) {
+            $state['waitlist'] = [];
+        }
+
+        $restaurantName = signup_text($entry['restaurantName'] ?? '', 120);
+        if ($restaurantName === '') {
+            return ['ok' => false, 'error' => 'Restaurant name is missing on signup'];
+        }
+        $existingSlug = signup_text($entry['venueSlug'] ?? '', 80);
+        $targetSlug = signup_slugify($restaurantName);
+        $targetLower = strtolower($restaurantName);
+
+        foreach ($state['venues'] as &$venue) {
+            if (!is_array($venue)) {
+                continue;
+            }
+            $vSlug = (string) ($venue['slug'] ?? '');
+            $vNameLower = strtolower(trim((string) ($venue['name'] ?? '')));
+            if (
+                ($existingSlug !== '' && $vSlug === $existingSlug)
+                || $vSlug === $targetSlug
+                || ($vNameLower !== '' && $vNameLower === $targetLower)
+            ) {
+                $pin = (string) ($venue['hostPin'] ?? '');
+                if (!preg_match('/^\d{4}$/', $pin)) {
+                    $pin = signup_generate_pin();
+                    $venue['hostPin'] = $pin;
+                    $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
+                    if (!signup_write_compact($stateFile, $state)) {
+                        return ['ok' => false, 'error' => 'Could not update venue PIN'];
+                    }
+                }
+                unset($venue);
+                return [
+                    'ok' => true,
+                    'venueSlug' => $vSlug !== '' ? $vSlug : $targetSlug,
+                    'hostPin' => $pin,
+                    'createdVenue' => false,
+                ];
+            }
+        }
+        unset($venue);
+
+        $taken = [];
+        foreach ($state['venues'] as $venue) {
+            if (is_array($venue)) {
+                $taken[(string) ($venue['slug'] ?? '')] = true;
+            }
+        }
+        $slug = $targetSlug;
+        $n = 2;
+        while (isset($taken[$slug])) {
+            $slug = $targetSlug . '-' . $n;
+            $n += 1;
+        }
+
+        $tableCount = (int) ($entry['tableCount'] ?? 8);
+        if ($tableCount <= 0) {
+            $tableCount = 8;
+        }
+        $city = signup_text($entry['cityState'] ?? '', 80);
+        if ($city === '') {
+            $city = 'Green Bay, WI';
+        }
+        $address = signup_text($entry['streetAddress'] ?? '', 160);
+        if ($address === '') {
+            $address = $city;
+        }
+        $phone = signup_text($entry['restaurantPhone'] ?? '', 40);
+        if ($phone === '') {
+            $phone = signup_text($entry['managerPhone'] ?? '', 40);
+        }
+        if ($phone === '') {
+            $phone = signup_text($entry['ownerPhone'] ?? '', 40);
+        }
+        $tagline = signup_text($entry['cuisine'] ?? '', 160);
+        if ($tagline === '') {
+            $tagline = 'Neighborhood dining';
+        }
+        $hoursNote = signup_text($entry['hours'] ?? '', 120);
+        $hostPin = signup_generate_pin();
+
+        $hours = [];
+        for ($day = 0; $day <= 6; $day += 1) {
+            $hours[] = ['day' => $day, 'open' => '11:00', 'close' => '21:00', 'closed' => $day === 1];
+        }
+
+        $newVenue = [
+            'id' => 'ven_' . bin2hex(random_bytes(5)),
+            'slug' => $slug,
+            'name' => $restaurantName,
+            'address' => $address,
+            'city' => $city,
+            'tagline' => $tagline,
+            'description' => $tagline,
+            'phone' => $phone,
+            'hoursNote' => $hoursNote,
+            'badges' => [],
+            'hours' => $hours,
+            'maxCoversPerSlot' => max(8, $tableCount * 2),
+            'packersGameDayMode' => false,
+            'fridayFishFryMode' => false,
+            'hostPin' => $hostPin,
+            'sections' => ['Main Dining', 'Bar & Lounge'],
+            'blackouts' => [],
+            'tables' => signup_make_tables($tableCount),
+            'featuredMenu' => [],
+            'menu' => [[
+                'id' => 'cat_' . bin2hex(random_bytes(4)),
+                'name' => 'House Favorites',
+                'items' => [[
+                    'id' => 'item_' . bin2hex(random_bytes(4)),
+                    'name' => 'House Special',
+                    'description' => 'Ask your server about today’s favorite.',
+                    'price' => 12,
+                    'featured' => true,
+                ]],
+            ]],
+        ];
+
+        $state['venues'][] = $newVenue;
+        $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
+        if (!signup_write_compact($stateFile, $state)) {
+            return ['ok' => false, 'error' => 'Could not save new venue'];
+        }
+
+        return [
+            'ok' => true,
+            'venueSlug' => $slug,
+            'hostPin' => $hostPin,
+            'createdVenue' => true,
+        ];
+    } finally {
+        flock($stateLock, LOCK_UN);
+        fclose($stateLock);
+    }
+}
+
 function signup_client_ip(): string
 {
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
@@ -148,7 +398,7 @@ function signup_body(int $maxBytes): array
 
 function signup_notify(array $entry): bool
 {
-    $restaurant = (string) ($entry['restaurantName'] ?? 'Restaurant');
+    $restaurant = signup_header_safe((string) ($entry['restaurantName'] ?? 'Restaurant'));
     $subject = 'New Free DineEase Restaurant Signup: ' . $restaurant;
     $lines = [
         'A restaurant asked for free DineEase.',
@@ -176,13 +426,100 @@ function signup_notify(array $entry): bool
         'Same as Business Owner: ' . (!empty($entry['managerSameAsOwner']) ? 'yes' : 'no'),
     ];
     global $NOTIFY_EMAIL, $MAIL_FROM;
-    $reply = (string) ($entry['ownerEmail'] ?? $MAIL_FROM);
+    $reply = signup_header_safe((string) ($entry['ownerEmail'] ?? $MAIL_FROM));
     $headers = [
-        'From: ' . $MAIL_FROM,
+        'From: ' . signup_header_safe($MAIL_FROM),
         'Reply-To: ' . $reply,
         'Content-Type: text/plain; charset=UTF-8',
     ];
     return @mail($NOTIFY_EMAIL, $subject, implode("\n", $lines), implode("\r\n", $headers));
+}
+
+function signup_send_welcome(array $entry, string $venueSlug, string $hostPin, string $baseUrl): bool
+{
+    $recipients = signup_recipients($entry);
+    if ($recipients === []) {
+        return false;
+    }
+    global $NOTIFY_EMAIL, $MAIL_FROM;
+    $restaurant = signup_header_safe((string) ($entry['restaurantName'] ?? 'your restaurant'));
+    $ownerName = trim((string) ($entry['ownerName'] ?? ''));
+    $greeting = $ownerName !== '' ? 'Hi ' . $ownerName . ',' : 'Hello,';
+    $contactEmail = signup_email_ok($NOTIFY_EMAIL) && $NOTIFY_EMAIL !== 'owner@example.com'
+        ? $NOTIFY_EMAIL
+        : 'murph@realwis.com';
+    $publicUrl = $baseUrl . '/venue/' . $venueSlug;
+    $hostUrl = $baseUrl . '/host/' . $venueSlug;
+
+    $subject = 'Your DineEase page is live — ' . $restaurant;
+    $lines = [
+        $greeting,
+        '',
+        'Great news — your DineEase page for ' . $restaurant . ' is live!',
+        '',
+        'Your Public Restaurant Page:',
+        $publicUrl,
+        '',
+        'Your Host Dashboard (reservations, live waitlist & tables):',
+        $hostUrl,
+        '',
+        'Your 4-Digit Host PIN: ' . $hostPin,
+        '',
+        'Keep that Host PIN handy at your host stand so your team can manage bookings, walk-ins, and wait times anytime. If you would like any tweaks to your hours, tables, or menu photos, just reply to this email or give me a call.',
+        '',
+        'Best,',
+        'Jim Murphy',
+        'Real Wisconsin Website Design',
+        '(920) 785-1219 | ' . $contactEmail,
+    ];
+    $headers = [
+        'From: ' . signup_header_safe($MAIL_FROM),
+        'Reply-To: ' . signup_header_safe($contactEmail),
+        'Content-Type: text/plain; charset=UTF-8',
+    ];
+    return @mail(implode(', ', $recipients), $subject, implode("\n", $lines), implode("\r\n", $headers));
+}
+
+function signup_send_changes(array $entry, string $note, string $baseUrl): bool
+{
+    $recipients = signup_recipients($entry);
+    if ($recipients === []) {
+        return false;
+    }
+    global $NOTIFY_EMAIL, $MAIL_FROM;
+    $restaurant = signup_header_safe((string) ($entry['restaurantName'] ?? 'your restaurant'));
+    $ownerName = trim((string) ($entry['ownerName'] ?? ''));
+    $greeting = $ownerName !== '' ? 'Hi ' . $ownerName . ',' : 'Hello,';
+    $contactEmail = signup_email_ok($NOTIFY_EMAIL) && $NOTIFY_EMAIL !== 'owner@example.com'
+        ? $NOTIFY_EMAIL
+        : 'murph@realwis.com';
+    $signupUrl = $baseUrl . '/signup';
+
+    $subject = 'Quick update needed for your DineEase listing — ' . $restaurant;
+    $lines = [
+        $greeting,
+        '',
+        'Thanks for submitting ' . $restaurant . ' to DineEase! Before we flip your page live, could you send over a quick update?',
+        '',
+        'Note from Jim:',
+        $note,
+        '',
+        'You can reply directly to this email (' . $contactEmail . '), call/text (920) 785-1219, or resubmit the quick form here:',
+        $signupUrl,
+        '',
+        'Once we have that, I will get your listing right up and live.',
+        '',
+        'Best,',
+        'Jim Murphy',
+        'Real Wisconsin Website Design',
+        '(920) 785-1219 | ' . $contactEmail,
+    ];
+    $headers = [
+        'From: ' . signup_header_safe($MAIL_FROM),
+        'Reply-To: ' . signup_header_safe($contactEmail),
+        'Content-Type: text/plain; charset=UTF-8',
+    ];
+    return @mail(implode(', ', $recipients), $subject, implode("\n", $lines), implode("\r\n", $headers));
 }
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -221,28 +558,107 @@ try {
     if ($method === 'PATCH') {
         $body = signup_body($maxBytes);
         $id = signup_text($body['id'] ?? '', 80);
-        $status = signup_text($body['status'] ?? '', 20);
-        if ($id === '' || !in_array($status, ['approved', 'archived', 'new'], true)) {
+        $action = signup_text($body['action'] ?? '', 40);
+        if ($id === '') {
             http_response_code(400);
-            echo json_encode(['ok' => false, 'error' => 'Invalid signup update']);
+            echo json_encode(['ok' => false, 'error' => 'Missing signup id']);
             exit;
         }
-        $found = false;
-        foreach ($signups['entries'] as &$entry) {
-            if (!is_array($entry) || (string) ($entry['id'] ?? '') !== $id) {
-                continue;
+
+        $targetIndex = -1;
+        foreach ($signups['entries'] as $idx => $entry) {
+            if (is_array($entry) && (string) ($entry['id'] ?? '') === $id) {
+                $targetIndex = (int) $idx;
+                break;
             }
-            $entry['status'] = $status;
-            $entry['updatedAt'] = gmdate('c');
-            $found = true;
-            break;
         }
-        unset($entry);
-        if (!$found) {
+        if ($targetIndex < 0) {
             http_response_code(404);
             echo json_encode(['ok' => false, 'error' => 'Signup not found']);
             exit;
         }
+
+        if ($action === 'approve') {
+            $entry = $signups['entries'][$targetIndex];
+            $venueResult = signup_ensure_venue($storeDir, $entry);
+            if (empty($venueResult['ok'])) {
+                http_response_code(500);
+                echo json_encode([
+                    'ok' => false,
+                    'error' => (string) ($venueResult['error'] ?? 'Could not activate venue'),
+                ]);
+                exit;
+            }
+            $now = gmdate('c');
+            $venueSlug = (string) $venueResult['venueSlug'];
+            $hostPin = (string) $venueResult['hostPin'];
+            $createdVenue = !empty($venueResult['createdVenue']);
+
+            $entry['status'] = 'approved';
+            $entry['approvedAt'] = $now;
+            $entry['updatedAt'] = $now;
+            $entry['venueSlug'] = $venueSlug;
+            $entry['hostPin'] = $hostPin;
+            $signups['entries'][$targetIndex] = $entry;
+
+            if (!signup_write($signupFile, $signups)) {
+                http_response_code(500);
+                echo json_encode(['ok' => false, 'error' => 'Could not save approved signup']);
+                exit;
+            }
+
+            $mailed = signup_send_welcome($entry, $venueSlug, $hostPin, signup_base_url());
+            echo json_encode([
+                'ok' => true,
+                'signups' => $signups['entries'],
+                'entry' => $entry,
+                'venueSlug' => $venueSlug,
+                'hostPin' => $hostPin,
+                'createdVenue' => $createdVenue,
+                'mailed' => $mailed,
+            ]);
+            exit;
+        }
+
+        if ($action === 'request_changes') {
+            $note = signup_text($body['note'] ?? '', 1000);
+            if ($note === '') {
+                http_response_code(400);
+                echo json_encode(['ok' => false, 'error' => 'Please enter a short note for the restaurant owner']);
+                exit;
+            }
+            $now = gmdate('c');
+            $entry = $signups['entries'][$targetIndex];
+            $entry['status'] = 'needs_changes';
+            $entry['reviewNote'] = $note;
+            $entry['reviewedAt'] = $now;
+            $entry['updatedAt'] = $now;
+            $signups['entries'][$targetIndex] = $entry;
+
+            if (!signup_write($signupFile, $signups)) {
+                http_response_code(500);
+                echo json_encode(['ok' => false, 'error' => 'Could not save review note']);
+                exit;
+            }
+
+            $mailed = signup_send_changes($entry, $note, signup_base_url());
+            echo json_encode([
+                'ok' => true,
+                'signups' => $signups['entries'],
+                'entry' => $entry,
+                'mailed' => $mailed,
+            ]);
+            exit;
+        }
+
+        $status = signup_text($body['status'] ?? '', 20);
+        if (!in_array($status, ['approved', 'archived', 'new', 'needs_changes'], true)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Invalid signup update']);
+            exit;
+        }
+        $signups['entries'][$targetIndex]['status'] = $status;
+        $signups['entries'][$targetIndex]['updatedAt'] = gmdate('c');
         signup_write($signupFile, $signups);
         echo json_encode(['ok' => true, 'signups' => $signups['entries']]);
         exit;
