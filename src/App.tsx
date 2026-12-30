@@ -1,18 +1,19 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useStore } from './lib/store'
+import { AdminPage } from './pages/AdminPage'
 import { BookPage } from './pages/BookPage'
 import { BookingPage } from './pages/BookingPage'
 import { HomePage } from './pages/HomePage'
 import { HostDashboard } from './pages/HostDashboard'
 import { HostHome } from './pages/HostHome'
 import { ManagePage, WaitlistLookupPage } from './pages/ManagePage'
-import { AdminPage } from './pages/AdminPage'
 import { PrintKit } from './pages/PrintKit'
 import { SignupPage } from './pages/SignupPage'
 import { VenuePage } from './pages/VenuePage'
 import { WaitlistJoinPage } from './pages/WaitlistJoinPage'
 import { WaitlistTrackPage } from './pages/WaitlistTrackPage'
+import { WalkAwayPage } from './pages/WalkAwayPage'
 
 export default function App() {
   const { ready } = useStore()
@@ -32,6 +33,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/walk-away" element={<WalkAwayPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/venue/:slug" element={<VenuePage />} />
         <Route path="/venue/:slug/book" element={<BookPage />} />

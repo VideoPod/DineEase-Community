@@ -1,7 +1,8 @@
-import { Clock3, MapPin, Search } from 'lucide-react'
+import { Clock3, MapPin, Search, ShieldCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { VenueBadges } from '../components/Badges'
+import { ForFunForProfit } from '../components/ForFunForProfit'
 import { hoursLabel, isOpenNow, venueWaitEstimate } from '../lib/slots'
 import { useStore } from '../lib/store'
 
@@ -29,19 +30,28 @@ export function HomePage() {
   }, [query, state.venues])
 
   return (
-    <div className="space-y-6">
-      <section className="overflow-hidden rounded-3xl bg-[#0F172A] px-5 py-7 text-white shadow-lg">
+    <div className="space-y-8">
+      <section className="overflow-hidden rounded-3xl bg-[#0F172A] px-5 py-7 text-white shadow-lg sm:px-7">
         <p className="text-xs font-semibold tracking-[0.22em] text-[#FFB612] uppercase">Green Bay hospitality</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Book a table or join the live waitlist</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">
           Simple online reservations and live waitlists — plus a free table game for your guests while they wait.
         </p>
-        <Link
-          to="/signup"
-          className="mt-5 inline-flex rounded-full bg-[#FFB612] px-4 py-2 text-sm font-bold text-[#0F172A]"
-        >
-          Get DineEase Free for Your Restaurant
-        </Link>
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/signup"
+            className="inline-flex rounded-full bg-[#FFB612] px-4 py-2 text-sm font-bold text-[#0F172A] hover:bg-amber-400"
+          >
+            Get DineEase Free for Your Restaurant
+          </Link>
+          <Link
+            to="/walk-away"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#1E293B] px-4 py-2 text-sm font-semibold text-white hover:border-[#FFB612]"
+          >
+            <ShieldCheck size={15} className="text-[#FFB612]" />
+            Walk Away Anytime Guarantee
+          </Link>
+        </div>
         <label className="mt-5 flex items-center gap-2 rounded-2xl bg-white px-3 py-3 text-slate-700">
           <Search size={18} />
           <input
@@ -111,6 +121,8 @@ export function HomePage() {
           )
         })}
       </div>
+
+      <ForFunForProfit />
     </div>
   )
 }

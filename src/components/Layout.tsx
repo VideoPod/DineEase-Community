@@ -28,6 +28,12 @@ export function Layout() {
             </span>
           </NavLink>
           <div className="flex shrink-0 items-center gap-2">
+            <NavLink
+              to="/walk-away"
+              className="hidden rounded-full border border-white/15 bg-transparent px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-200 hover:border-[#FFB612] hover:text-white md:inline-flex"
+            >
+              Walk Away Anytime
+            </NavLink>
             <button
               type="button"
               aria-pressed={easyRead}
@@ -78,11 +84,34 @@ export function Layout() {
             Show Discord
           </a>
         </p>
-        <p>DineEase is powered by Real Wisconsin Website Design • Green Bay, WI</p>
-        <p>
-          <NavLink to="/admin" className="font-semibold text-[#003EF7]">
+        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+          <NavLink to="/walk-away" className="font-semibold text-[#003EF7] hover:underline">
+            Walk Away Anytime Guarantee
+          </NavLink>
+          <span>·</span>
+          <a
+            href="/DineEase-Host-Stand-Cheat-Sheet.pdf"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-[#003EF7] hover:underline"
+          >
+            Host Stand Cheat Sheet (PDF)
+          </a>
+          <span>·</span>
+          <NavLink to="/signup" className="font-semibold text-[#003EF7] hover:underline">
+            Add Your Restaurant
+          </NavLink>
+          <span>·</span>
+          <NavLink to="/admin" className="font-semibold text-[#003EF7] hover:underline">
             Owner Admin
           </NavLink>
+        </p>
+        <p>
+          DineEase is powered by{' '}
+          <a href="https://realwis.com/" target="_blank" rel="noreferrer" className="font-semibold text-slate-700 hover:underline">
+            Real Wisconsin Website Design
+          </a>{' '}
+          · Veteran-Owned &amp; Woman-Owned · Green Bay, WI · (920) 785-1219
         </p>
       </footer>
 
