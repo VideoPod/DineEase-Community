@@ -6,7 +6,7 @@ import { venueWaitEstimate } from '../lib/slots'
 import { useStore } from '../lib/store'
 
 export function HostHome() {
-  const { state, addVenue, resetDemo, mode, unlockHostDashboard } = useStore()
+  const { state, addVenue, mode, unlockHostDashboard } = useStore()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
@@ -50,7 +50,7 @@ export function HostHome() {
       {needsPhpUnlock ? (
         <section className="rounded-3xl bg-white p-5 shadow-sm">
           <h2 className="font-bold">Unlock host tools</h2>
-          <p className="mt-1 text-sm text-slate-500">Enter a venue host PIN to add a venue or reset demo data.</p>
+          <p className="mt-1 text-sm text-slate-500">Enter a venue host PIN to access host tools.</p>
           <div className="mt-3 flex gap-2">
             <input
               value={pin}
@@ -143,17 +143,6 @@ export function HostHome() {
           Create venue
         </button>
       </section>
-
-      <button
-        type="button"
-        onClick={() => {
-          if (needsPhpUnlock) return
-          void resetDemo()
-        }}
-        className="text-sm font-semibold text-slate-500 underline"
-      >
-        Reset Green Bay demo data
-      </button>
     </div>
   )
 }

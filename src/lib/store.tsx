@@ -54,7 +54,6 @@ type StoreValue = {
   ready: boolean
   mode: PersistenceMode
   state: AppState
-  resetDemo: () => Promise<void>
   venueBySlug: (slug: string) => Venue | undefined
   venueById: (id: string) => Venue | undefined
   updateVenue: (venueId: string, patch: Partial<Venue>) => Promise<void>
@@ -185,10 +184,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       state,
       venueBySlug,
       venueById,
-      resetDemo: async () => {
-        const seed = createSeedState()
-        await persist(seed)
-      },
       updateVenue: async (venueId, patch) => {
         await mutate((draft) => {
           draft.venues = draft.venues.map((v) => (v.id === venueId ? { ...v, ...patch } : v))

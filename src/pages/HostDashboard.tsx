@@ -1,3 +1,4 @@
+import { ExternalLink, LockKeyhole } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { StatusBadge, reservationTone, waitlistTone } from '../components/Badges'
@@ -71,16 +72,21 @@ function HostDashboardInner({ venue }: { venue: Venue }) {
           <h1 className="mt-1 text-3xl font-extrabold">{venue.name}</h1>
           <p className="text-sm text-slate-500">{venue.address}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to={`/venue/${venue.slug}`} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold">
-            Guest page
+        <div className="no-print grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:self-center">
+          <Link
+            to={`/venue/${venue.slug}`}
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl sm:gap-2 bg-[#003EF7] px-1.5 py-3 text-[13px] leading-tight font-bold text-white shadow-md hover:bg-[#0029B8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003EF7] sm:px-5 sm:text-sm"
+          >
+            <ExternalLink size={18} aria-hidden="true" className="shrink-0" />
+            Open Guest Page
           </Link>
           <button
             type="button"
             onClick={lock}
-            className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl sm:gap-2 border border-[#0F172A] bg-[#0F172A] px-1.5 py-3 text-[13px] leading-tight font-bold text-white shadow-md hover:bg-[#1E293B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003EF7] sm:px-5 sm:text-sm"
           >
-            Lock
+            <LockKeyhole size={18} aria-hidden="true" className="shrink-0 text-[#FFB612]" />
+            Lock Dashboard
           </button>
         </div>
       </div>
