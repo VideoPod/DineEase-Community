@@ -1,3 +1,4 @@
+import { DemoBookingNote } from '../components/DemoVenue'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HoneypotField } from '../components/HoneypotField'
@@ -102,6 +103,7 @@ export function BookPage() {
         <HoneypotField value={website} onChange={setWebsite} />
         <h1 className="text-2xl font-extrabold">Book a table</h1>
         <p className="mt-1 text-sm text-slate-500">Choose a date, party size, and an open 30-minute seating.</p>
+        <DemoBookingNote venue={venue} />
 
         <label className="mt-4 block text-sm font-semibold">
           Name

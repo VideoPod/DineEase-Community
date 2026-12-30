@@ -36,12 +36,12 @@ See [LICENSE](LICENSE) for the MIT license from Jim Murphy / Real Wisconsin Webs
 
 ## Demo venues
 
-The app ships with Green Bay sample venues, menus, reservations, and waitlist parties so you can try every screen immediately:
+The app ships with fictional Green Bay-inspired demo venues, menus, reservations, and waitlist parties so you can try every screen immediately. These demo venues are not real public restaurants, and bookings made with them are for practice only:
 
-- Kroll's East
-- Hinterland Brewery
-- Cheesehead Cantina
-- The Sardine Can
+- Golden Curd Supper Club
+- Bay Beach Brewhouse
+- Fox River Lantern Cantina
+- The Marbled Perch Tavern
 - Dead Head Bar & Grill
 
 Sample guest names and contact details are fictional demo data. Demo venues start without a shipped host PIN. Open a venue dashboard and create a 4-digit PIN on the first visit, then change it later in Menu & Hours.
@@ -76,7 +76,7 @@ Sample guest names and contact details are fictional demo data. Demo venues star
 
 The PHP API keeps guest names, phone numbers, emails, confirmation codes, and host PINs off the public snapshot. Host dashboards send the saved Host Stand PIN in the `X-Host-Pin` header before they load or save the full book. Guest booking and waitlist posts include a honeypot field and per-IP rate limiting.
 
-Root `.htaccess` redirects HTTP to HTTPS, sends clean URLs such as `/venue/krolls-east` back to the single-page app, and leaves `/api/` plus real files alone. `api/store/.htaccess` denies direct web access to the JSON store.
+Root `.htaccess` redirects HTTP to HTTPS, sends clean URLs such as `/venue/golden-curd-supper-club` back to the single-page app, and leaves `/api/` plus real files alone. `api/store/.htaccess` denies direct web access to the JSON store.
 
 ### Free restaurant signup and Owner Admin
 

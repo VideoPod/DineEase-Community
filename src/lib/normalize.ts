@@ -1,3 +1,4 @@
+import { migrateLegacyDemoVenue } from '../data/demoMigration'
 import { defaultFeaturedMenu } from '../data/featuredMenu'
 import { normalizeFeaturedItem } from './featuredMenu'
 import { DEFAULT_SECTIONS, type AppState, type Venue } from '../types'
@@ -19,7 +20,8 @@ const DEMO_PHONES: Record<string, string> = {
   wl_5: '(920) 555-0205',
 }
 
-function normalizeVenue(venue: Venue): Venue {
+function normalizeVenue(original: Venue): Venue {
+  const venue = migrateLegacyDemoVenue(original)
   const tableSections = venue.tables.map((table) => table.section).filter(Boolean)
   const sections = Array.from(
     new Set([...(venue.sections?.length ? venue.sections : DEFAULT_SECTIONS), ...tableSections]),
@@ -39,12 +41,23 @@ function normalizeVenue(venue: Venue): Venue {
   }
 }
 
+const legacySampleCodes: Record<string, string> = {"DE-KROLL1": "DE-DEMO1", "DE-KROLL2": "DE-DEMO2", "DE-KROLL3": "DE-DEMO3", "DE-HINT1": "DE-DEMO4", "DE-HINT2": "DE-DEMO5", "DE-HINT3": "DE-DEMO6", "DE-SARD1": "DE-DEMO7"}
+
 export function normalizeState(state: AppState): AppState {
+  const migratedVenueIds = new Set(
+    state.venues.filter((venue) => migrateLegacyDemoVenue(venue) !== venue).map((venue) => venue.id),
+  )
   return {
     ...state,
     venues: state.venues.map(normalizeVenue),
     reservations: state.reservations.map((reservation) => ({
       ...reservation,
+      code:
+        migratedVenueIds.has(reservation.venueId) &&
+        /^res_[1-9]$/.test(reservation.id) &&
+        Object.prototype.hasOwnProperty.call(legacySampleCodes, reservation.code)
+          ? legacySampleCodes[reservation.code]
+          : reservation.code,
       phone: reservation.phone || (reservation.guestName ? DEMO_PHONES[reservation.id] || '' : ''),
     })),
     waitlist: state.waitlist.map((entry) => ({

@@ -1,3 +1,4 @@
+import { DemoBookingNote } from '../components/DemoVenue'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { SocratesCard } from '../components/SocratesCard'
@@ -52,6 +53,7 @@ export function WaitlistTrackPage() {
       <section className="rounded-3xl bg-white p-5 text-center shadow-sm">
         <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">{venue?.name}</p>
         <h1 className="mt-2 text-2xl font-extrabold">{entry.guestName}</h1>
+        <DemoBookingNote venue={venue} />
         <div
           className={`mx-auto mt-5 grid h-36 w-36 place-items-center rounded-full ${
             ready ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'

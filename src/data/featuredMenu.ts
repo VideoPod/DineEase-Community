@@ -1,7 +1,7 @@
 import type { FeaturedMenuItem } from '../types'
 
 export const FEATURED_BY_SLUG: Record<string, FeaturedMenuItem[]> = {
-  'krolls-east': [
+  'golden-curd-supper-club': [
     {
       id: 'fm_krolls_burger',
       name: 'Charcoal-Grilled Butter Burger',
@@ -39,13 +39,13 @@ export const FEATURED_BY_SLUG: Record<string, FeaturedMenuItem[]> = {
       tags: ['Spicy'],
     },
   ],
-  'hinterland-brewery': [
+  'bay-beach-brewhouse': [
     {
       id: 'fm_hint_burger',
       name: 'Wood-Fired Butter Burger',
       price: 14,
       category: 'Burgers',
-      description: 'Hinterland’s butter burger with aged cheddar and brewery sauce.',
+      description: 'House-style butter burger with aged cheddar and brewery sauce.',
       imageUrl: '/menu/butter-burger.jpg',
       tags: ['Local Favorite'],
     },
@@ -77,7 +77,7 @@ export const FEATURED_BY_SLUG: Record<string, FeaturedMenuItem[]> = {
       tags: ['Vegetarian'],
     },
   ],
-  'cheesehead-cantina': [
+  'fox-river-lantern-cantina': [
     {
       id: 'fm_cantina_burger',
       name: 'Pepper Jack Butter Burger',
@@ -115,7 +115,7 @@ export const FEATURED_BY_SLUG: Record<string, FeaturedMenuItem[]> = {
       tags: ['Vegetarian', 'Spicy'],
     },
   ],
-  'the-sardine-can': [
+  'marbled-perch-tavern': [
     {
       id: 'fm_sardine_burger',
       name: 'Tavern Butter Burger',

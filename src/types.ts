@@ -63,6 +63,7 @@ export type Blackout = {
 }
 
 export type Venue = {
+  isDemo?: boolean
   id: string
   slug: string
   name: string

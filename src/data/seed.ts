@@ -73,7 +73,7 @@ const hinterlandMenu = menu([
   [
     'Wood-Fired',
     [
-      ['Butter Burger', 'Hinterland take with aged cheddar and brewery sauce.', 14, true],
+      ['Butter Burger', 'House-style butter burger with aged cheddar and brewery sauce.', 14, true],
       ['Cheese Curds', 'Hand-cut curds with beer mustard.', 10, true],
       ['Wood-Fired Perch', 'Lightly crisped perch with lemon butter.', 18.5, true],
     ],
@@ -172,13 +172,13 @@ const deadHeadMenu = menu([
 const RAW_VENUES: Array<Omit<Venue, 'hostPin' | 'sections' | 'blackouts'>> = [
   {
     id: 'ven_krolls',
-    slug: 'krolls-east',
-    name: "Kroll's East",
-    address: '1650 E Mason St, Green Bay, WI',
+    slug: "golden-curd-supper-club",
+    name: "Golden Curd Supper Club",
+    address: "Demo address 1, Green Bay, WI",
     city: 'Green Bay, WI',
-    tagline: 'Iconic butter burgers, cheese curds, Friday perch fish fry',
-    description:
-      "A Green Bay institution for butter burgers, squeaky cheese curds, and a Friday perch fish fry that fills the dining room.",
+    tagline: "Iconic butter burgers, cheese curds, Friday perch fish fry",
+    description: "A Green Bay institution for butter burgers, squeaky cheese curds, and a Friday perch fish fry that fills the dining room.",
+    isDemo: true,
     phone: '(920) 555-0142',
     badges: ['friday-fish-fry'],
     hours: hours({
@@ -209,13 +209,13 @@ const RAW_VENUES: Array<Omit<Venue, 'hostPin' | 'sections' | 'blackouts'>> = [
   },
   {
     id: 'ven_hinterland',
-    slug: 'hinterland-brewery',
-    name: 'Hinterland Brewery',
-    address: '1001 Lombardi Ave, Green Bay, WI',
+    slug: "bay-beach-brewhouse",
+    name: "Bay Beach Brewhouse",
+    address: "Demo address 2, Green Bay, WI",
     city: 'Green Bay, WI',
-    tagline: 'Titletown craft brews, wood-fired fare, Lambeau game-day atmosphere',
-    description:
-      'Craft beer and wood-fired plates steps from Lambeau Field, with a lively game-day room and a relaxed brewery dining pace.',
+    tagline: "Titletown craft brews, wood-fired fare, Lambeau game-day atmosphere",
+    description: "Craft beer and wood-fired plates with a lively game-day room and a relaxed brewery dining pace.",
+    isDemo: true,
     phone: '(920) 555-0188',
     badges: ['packers-gameday', 'friday-fish-fry'],
     hours: hours({
@@ -246,13 +246,13 @@ const RAW_VENUES: Array<Omit<Venue, 'hostPin' | 'sections' | 'blackouts'>> = [
   },
   {
     id: 'ven_cantina',
-    slug: 'cheesehead-cantina',
-    name: 'Cheesehead Cantina',
-    address: '1265 Lombardi Ave, Green Bay, WI',
+    slug: "fox-river-lantern-cantina",
+    name: "Fox River Lantern Cantina",
+    address: "Demo address 3, Green Bay, WI",
     city: 'Green Bay, WI',
-    tagline: 'Lively game-day cantina & patio',
-    description:
-      'A high-energy cantina near Lambeau with patio seating, game-day packages, and a Friday fish fry with a little heat.',
+    tagline: "Lively game-day cantina & patio",
+    description: "A high-energy cantina with patio seating, game-day packages, and a Friday fish fry with a little heat.",
+    isDemo: true,
     phone: '(920) 555-0164',
     badges: ['packers-gameday', 'friday-fish-fry'],
     hours: hours({
@@ -281,13 +281,13 @@ const RAW_VENUES: Array<Omit<Venue, 'hostPin' | 'sections' | 'blackouts'>> = [
   },
   {
     id: 'ven_sardine',
-    slug: 'the-sardine-can',
-    name: 'The Sardine Can',
-    address: '106 S Washington St, Green Bay, WI',
+    slug: "marbled-perch-tavern",
+    name: "The Marbled Perch Tavern",
+    address: "Demo address 4, Green Bay, WI",
     city: 'Green Bay, WI',
-    tagline: 'Downtown tavern & late-night favorites',
-    description:
-      'A downtown Green Bay tavern for butter burgers, Friday fish fry, and a late kitchen after the show or the game.',
+    tagline: "Downtown tavern & late-night favorites",
+    description: "A downtown Green Bay tavern for butter burgers, Friday fish fry, and a late kitchen after the show or the game.",
+    isDemo: true,
     phone: '(920) 555-0119',
     badges: ['friday-fish-fry'],
     hours: hours({
@@ -369,7 +369,7 @@ export function createSeedState(): AppState {
   return {
     version: 1,
     venues: structuredClone(VENUES).map((venue) =>
-      venue.slug === 'krolls-east'
+      venue.slug === 'golden-curd-supper-club'
         ? {
             ...venue,
             blackouts: [
@@ -388,7 +388,7 @@ export function createSeedState(): AppState {
     reservations: [
       {
         id: 'res_1',
-        code: 'DE-KROLL1',
+        code: 'DE-DEMO1',
         venueId: 'ven_krolls',
         guestName: 'Avery Lang',
         partySize: 4,
@@ -403,7 +403,7 @@ export function createSeedState(): AppState {
       },
       {
         id: 'res_2',
-        code: 'DE-KROLL2',
+        code: 'DE-DEMO2',
         venueId: 'ven_krolls',
         guestName: 'Sam Ortega',
         partySize: 2,
@@ -418,7 +418,7 @@ export function createSeedState(): AppState {
       },
       {
         id: 'res_3',
-        code: 'DE-HINT1',
+        code: 'DE-DEMO4',
         venueId: 'ven_hinterland',
         guestName: 'Jordan Hale',
         partySize: 6,
@@ -432,7 +432,7 @@ export function createSeedState(): AppState {
       },
       {
         id: 'res_4',
-        code: 'DE-HINT2',
+        code: 'DE-DEMO5',
         venueId: 'ven_hinterland',
         guestName: 'Priya Shah',
         partySize: 2,
@@ -462,7 +462,7 @@ export function createSeedState(): AppState {
       },
       {
         id: 'res_6',
-        code: 'DE-SARD1',
+        code: 'DE-DEMO7',
         venueId: 'ven_sardine',
         guestName: 'Morgan Ellis',
         partySize: 2,
@@ -490,7 +490,7 @@ export function createSeedState(): AppState {
       },
       {
         id: 'res_8',
-        code: 'DE-KROLL3',
+        code: 'DE-DEMO3',
         venueId: 'ven_krolls',
         guestName: 'Taylor Kim',
         partySize: 2,
@@ -504,7 +504,7 @@ export function createSeedState(): AppState {
       },
       {
         id: 'res_9',
-        code: 'DE-HINT3',
+        code: 'DE-DEMO6',
         venueId: 'ven_hinterland',
         guestName: 'Casey Bloom',
         partySize: 4,

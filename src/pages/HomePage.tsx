@@ -1,3 +1,4 @@
+import { DemoVenueLabel } from '../components/DemoVenue'
 import { Clock3, MapPin, Search, ShieldCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -76,6 +77,7 @@ export function HomePage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-bold">{venue.name}</h2>
+                  <DemoVenueLabel venue={venue} />
                   <p className="mt-1 text-sm text-slate-600">{venue.tagline}</p>
                 </div>
                 <span

@@ -1,3 +1,4 @@
+import { DemoVenueLabel } from '../components/DemoVenue'
 import { Clock3, MapPin, Phone } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { VenueBadges } from '../components/Badges'
@@ -22,6 +23,7 @@ export function VenuePage() {
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <VenueBadges venue={venue} />
         <h1 className="mt-3 text-3xl font-extrabold">{venue.name}</h1>
+        <DemoVenueLabel venue={venue} />
         <p className="mt-2 text-slate-600">{venue.description}</p>
         <div className="mt-4 space-y-1 text-sm text-slate-500">
           <p className="flex items-center gap-2">

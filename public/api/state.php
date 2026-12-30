@@ -608,6 +608,132 @@ try {
         }
     }
 
+    // Convert existing demo listings in place while preserving PINs, bookings, and waitlists.
+    if (is_array($state) && isset($state['venues']) && is_array($state['venues'])) {
+        $demoReplacements = array(
+        array(
+            'id' => 'ven_krolls',
+            'oldSlug' => 'krolls-east',
+            'oldName' => 'Kroll\'s East',
+            'slug' => 'golden-curd-supper-club',
+            'name' => 'Golden Curd Supper Club',
+            'address' => 'Demo address 1, Green Bay, WI',
+            'tagline' => 'Iconic butter burgers, cheese curds, Friday perch fish fry',
+            'description' => 'A Green Bay institution for butter burgers, squeaky cheese curds, and a Friday perch fish fry that fills the dining room.'
+        ),
+        array(
+            'id' => 'ven_hinterland',
+            'oldSlug' => 'hinterland-brewery',
+            'oldName' => 'Hinterland Brewery',
+            'slug' => 'bay-beach-brewhouse',
+            'name' => 'Bay Beach Brewhouse',
+            'address' => 'Demo address 2, Green Bay, WI',
+            'tagline' => 'Titletown craft brews, wood-fired fare, Lambeau game-day atmosphere',
+            'description' => 'Craft beer and wood-fired plates with a lively game-day room and a relaxed brewery dining pace.'
+        ),
+        array(
+            'id' => 'ven_cantina',
+            'oldSlug' => 'cheesehead-cantina',
+            'oldName' => 'Cheesehead Cantina',
+            'slug' => 'fox-river-lantern-cantina',
+            'name' => 'Fox River Lantern Cantina',
+            'address' => 'Demo address 3, Green Bay, WI',
+            'tagline' => 'Lively game-day cantina & patio',
+            'description' => 'A high-energy cantina with patio seating, game-day packages, and a Friday fish fry with a little heat.'
+        ),
+        array(
+            'id' => 'ven_sardine',
+            'oldSlug' => 'the-sardine-can',
+            'oldName' => 'The Sardine Can',
+            'slug' => 'marbled-perch-tavern',
+            'name' => 'The Marbled Perch Tavern',
+            'address' => 'Demo address 4, Green Bay, WI',
+            'tagline' => 'Downtown tavern & late-night favorites',
+            'description' => 'A downtown Green Bay tavern for butter burgers, Friday fish fry, and a late kitchen after the show or the game.'
+        ),
+        );
+        $beforeDemoMigration = $state;
+        $demoMigrated = false;
+        foreach ($state['venues'] as $demoIndex => $demoVenue) {
+            if (!is_array($demoVenue)) {
+                continue;
+            }
+            foreach ($demoReplacements as $demoReplacement) {
+                if (($demoVenue['id'] ?? '') !== $demoReplacement['id']
+                    || ($demoVenue['slug'] ?? '') !== $demoReplacement['oldSlug']
+                    || ($demoVenue['name'] ?? '') !== $demoReplacement['oldName']) {
+                    continue;
+                }
+                foreach (array('slug', 'name', 'address', 'description') as $demoField) {
+                    if ($demoField === 'description') {
+                        $demoVenue['description'] = str_replace(
+                            array(' steps from Lambeau Field,', ' near Lambeau with'),
+                            array(',', ' with'),
+                            (string) ($demoVenue['description'] ?? '')
+                        );
+                    } else {
+                        $demoVenue[$demoField] = $demoReplacement[$demoField];
+                    }
+                }
+                $demoVenue['tagline'] = str_ireplace(
+                    array("Kroll's", 'Kroll’s', 'Hinterland Brewery', 'Hinterland', 'The Sardine Can', 'Cheesehead Cantina'),
+                    'House',
+                    (string) ($demoVenue['tagline'] ?? '')
+                );
+                if (isset($demoVenue['menu']) && is_array($demoVenue['menu'])) {
+                    foreach ($demoVenue['menu'] as $demoCat => $demoCategory) {
+                        if (isset($demoCategory['items']) && is_array($demoCategory['items'])) {
+                            foreach ($demoCategory['items'] as $demoItemIndex => $demoItem) {
+                                if (is_array($demoItem) && isset($demoItem['description']) && is_string($demoItem['description'])) {
+                                    $demoVenue['menu'][$demoCat]['items'][$demoItemIndex]['description'] = preg_replace(
+                                        '/Hinterland(?:[’\']s)?/u', 'House', $demoItem['description']
+                                    );
+                                    if ($demoItem['description'] === 'Hinterland take with aged cheddar and brewery sauce.') {
+                                        $demoVenue['menu'][$demoCat]['items'][$demoItemIndex]['description'] = 'House-style butter burger with aged cheddar and brewery sauce.';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (isset($demoVenue['featuredMenu']) && is_array($demoVenue['featuredMenu'])) {
+                    foreach ($demoVenue['featuredMenu'] as $demoItemIndex => $demoItem) {
+                        if (is_array($demoItem) && isset($demoItem['description']) && is_string($demoItem['description'])) {
+                            $demoVenue['featuredMenu'][$demoItemIndex]['description'] = str_replace(
+                                array("Hinterland's butter burger", 'Hinterland’s butter burger'),
+                                'House-style butter burger',
+                                $demoItem['description']
+                            );
+                        }
+                    }
+                }
+                $demoCodes = array('DE-KROLL1' => 'DE-DEMO1', 'DE-KROLL2' => 'DE-DEMO2', 'DE-KROLL3' => 'DE-DEMO3', 'DE-HINT1' => 'DE-DEMO4', 'DE-HINT2' => 'DE-DEMO5', 'DE-HINT3' => 'DE-DEMO6', 'DE-SARD1' => 'DE-DEMO7');
+                foreach ($state['reservations'] as $demoResIndex => $demoRes) {
+                    if (is_array($demoRes)
+                        && ($demoRes['venueId'] ?? '') === $demoVenue['id']
+                        && preg_match('/^res_[1-9]$/', (string) ($demoRes['id'] ?? ''))
+                        && isset($demoCodes[(string) ($demoRes['code'] ?? '')])) {
+                        $state['reservations'][$demoResIndex]['code'] = $demoCodes[$demoRes['code']];
+                    }
+                }
+                $demoVenue['isDemo'] = true;
+                $state['venues'][$demoIndex] = $demoVenue;
+                $demoMigrated = true;
+                break;
+            }
+        }
+        if ($demoMigrated) {
+            $demoBackup = $storeDir . '/state-before-demo-rename-2026-12-30.json';
+            $demoBackupSaved = is_file($demoBackup) || dineease_write($demoBackup, $beforeDemoMigration);
+            $state['version'] = (int) ($state['version'] ?? 0) + 1;
+            if (!$demoBackupSaved || !dineease_write($dataFile, $state)) {
+                http_response_code(500);
+                echo json_encode(array('ok' => false, 'error' => 'Could not save demo venue update'));
+                exit;
+            }
+        }
+    }
+
     $pin = dineease_host_pin_header();
     $venueId = dineease_header('X-DineEase-Venue-Id');
     $hostOk = $pin !== '' && $venueId !== '' && dineease_pin_matches($state, $pin, $venueId);

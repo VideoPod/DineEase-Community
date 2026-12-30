@@ -1,3 +1,4 @@
+import { DemoBookingNote } from '../components/DemoVenue'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HoneypotField } from '../components/HoneypotField'
@@ -58,6 +59,7 @@ export function WaitlistJoinPage() {
         <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">10-second walk-in</p>
         <h1 className="mt-2 text-2xl font-extrabold">Join the live waitlist</h1>
         <p className="mt-1 text-sm text-slate-500">Estimated wait right now: about {wait} minutes.</p>
+        <DemoBookingNote venue={venue} />
 
         <label className="mt-4 block text-sm font-semibold">
           Name

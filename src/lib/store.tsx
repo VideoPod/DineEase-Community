@@ -1,3 +1,4 @@
+import { LEGACY_VENUE_SLUGS } from '../components/DemoVenue'
 import {
   createContext,
   useCallback,
@@ -170,7 +171,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo<StoreValue>(() => {
-    const venueBySlug = (slug: string) => state.venues.find((v) => v.slug === slug)
+    const venueBySlug = (slug: string) => {
+      const exact = state.venues.find((v) => v.slug === slug)
+      if (exact) return exact
+      const replacement = Object.prototype.hasOwnProperty.call(LEGACY_VENUE_SLUGS, slug) ? LEGACY_VENUE_SLUGS[slug] : undefined
+      return replacement ? state.venues.find((v) => v.slug === replacement) : undefined
+    }
     const venueById = (id: string) => state.venues.find((v) => v.id === id)
 
     return {

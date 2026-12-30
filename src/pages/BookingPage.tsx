@@ -1,3 +1,4 @@
+import { DemoBookingNote } from '../components/DemoVenue'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { StatusBadge, reservationTone } from '../components/Badges'
@@ -50,6 +51,7 @@ export function BookingPage() {
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">Reservation confirmed</p>
         <h1 className="mt-2 text-3xl font-extrabold">{reservation.code}</h1>
+        <DemoBookingNote venue={venue} />
         <div className="mt-3">
           <StatusBadge tone={reservationTone(reservation.status)}>{reservation.status}</StatusBadge>
         </div>

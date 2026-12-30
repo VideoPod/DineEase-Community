@@ -1,3 +1,4 @@
+import { LegacyVenueRedirect } from './LegacyVenueRedirect'
 import { CalendarDays, ClipboardList, House, UtensilsCrossed } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -60,7 +61,7 @@ export function Layout() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-5 pb-36">
-        <Outlet />
+        <><LegacyVenueRedirect /><Outlet /></>
       </main>
 
       <footer className="app-chrome no-print mx-auto max-w-6xl space-y-2 px-4 pb-36 text-center text-xs text-slate-500">
