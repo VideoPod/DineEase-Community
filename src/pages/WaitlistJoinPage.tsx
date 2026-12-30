@@ -2,6 +2,7 @@ import { DemoBookingNote } from '../components/DemoVenue'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HoneypotField } from '../components/HoneypotField'
+import { SocratesCard } from '../components/SocratesCard'
 import { estimateWaitMinutes } from '../lib/slots'
 import { useStore } from '../lib/store'
 
@@ -125,6 +126,7 @@ export function WaitlistJoinPage() {
           Join waitlist
         </button>
       </section>
+      <SocratesCard venueSlug={venue.slug} venueName={venue.name} variant="waitlist" collapsible defaultVideoOpen={false} />
     </div>
   )
 }

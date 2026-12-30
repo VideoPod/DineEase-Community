@@ -95,7 +95,7 @@ export function BookingPage() {
           </button>
         ) : null}
       </section>
-      {venue ? <SocratesCard venueSlug={venue.slug} variant="booking" /> : null}
+      {venue ? <SocratesCard venueSlug={venue.slug} venueName={venue.name} variant="booking" /> : null}
     </div>
   )
 }

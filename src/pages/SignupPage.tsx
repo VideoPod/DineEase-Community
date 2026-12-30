@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HoneypotField } from '../components/HoneypotField'
+import { RestaurantPromoSection } from '../components/RestaurantPromoSection'
 import { normalizeWebsiteUrl, submitSignup } from '../lib/signups'
 import { useStore } from '../lib/store'
 
@@ -107,7 +108,8 @@ export function SignupPage() {
       <Link to="/" className="text-sm font-semibold text-[#003EF7]">
         ← Discover
       </Link>
-      <section className="relative rounded-3xl bg-white p-5 shadow-sm">
+      <RestaurantPromoSection ctaMode="scroll" scrollTargetId="signup-form" />
+      <section id="signup-form" className="relative scroll-mt-6 rounded-3xl bg-white p-5 shadow-sm">
         <HoneypotField value={website} onChange={setWebsite} />
         <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">Free for restaurants</p>
         <h1 className="mt-2 text-2xl font-extrabold">Get DineEase Free for Your Restaurant</h1>

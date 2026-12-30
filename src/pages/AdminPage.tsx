@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AdminFeaturedMenu } from '../components/AdminFeaturedMenu'
@@ -83,6 +84,7 @@ export function AdminPage() {
   const [unlocked, setUnlocked] = useState(isOwnerUnlocked)
   const [code, setCode] = useState('')
   const [confirmCode, setConfirmCode] = useState('')
+  const [showCode, setShowCode] = useState(false)
   const [lockError, setLockError] = useState('')
   const demoNeedsSetup = !php && !hasDemoPassphrase()
   const [signups, setSignups] = useState<RestaurantSignup[]>([])
@@ -105,6 +107,7 @@ export function AdminPage() {
   const [pendingDelete, setPendingDelete] = useState('')
   const [editingPinVenue, setEditingPinVenue] = useState('')
   const [pinDraft, setPinDraft] = useState('')
+  const [showPinDraft, setShowPinDraft] = useState(false)
   const [pinNotice, setPinNotice] = useState('')
   const [pinError, setPinError] = useState('')
   const addVenueRef = useRef<HTMLElement | null>(null)
@@ -175,6 +178,7 @@ export function AdminPage() {
     setUnlocked(true)
     setCode('')
     setConfirmCode('')
+    setShowCode(false)
   }
 
   const copyText = async (label: string, text: string) => {
@@ -353,19 +357,31 @@ export function AdminPage() {
               ? 'This preview has no PHP backend. Choose a passphrase stored only in this browser.'
               : 'Enter the demo admin passphrase saved in this browser.'}
         </p>
-        <input
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          type="password"
-          autoComplete="off"
-          placeholder={php ? 'Owner code' : 'Demo passphrase'}
-          className="mt-4 w-full rounded-2xl border border-slate-200 px-3 py-2.5"
-        />
+        <div className="relative mt-4">
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            type={showCode ? 'text' : 'password'}
+            autoComplete="off"
+            placeholder={php ? 'Owner code' : 'Demo passphrase'}
+            className="w-full rounded-2xl border border-slate-200 py-2.5 pr-28 pl-3"
+          />
+          <button
+            type="button"
+            onClick={() => setShowCode((visible) => !visible)}
+            aria-label={showCode ? 'Hide code' : 'Show code'}
+            aria-pressed={showCode}
+            className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            {showCode ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+            <span>{showCode ? 'Hide code' : 'Show code'}</span>
+          </button>
+        </div>
         {demoNeedsSetup ? (
           <input
             value={confirmCode}
             onChange={(e) => setConfirmCode(e.target.value)}
-            type="password"
+            type={showCode ? 'text' : 'password'}
             autoComplete="off"
             placeholder="Confirm demo passphrase"
             className="mt-3 w-full rounded-2xl border border-slate-200 px-3 py-2.5"
@@ -826,12 +842,23 @@ export function AdminPage() {
                     <input
                       value={pinDraft}
                       onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      type={showPinDraft ? 'text' : 'password'}
                       inputMode="numeric"
                       autoComplete="off"
                       placeholder="4-digit PIN"
                       aria-label={`New 4-digit host PIN for ${venue.name}`}
                       className="w-28 rounded-full border border-slate-300 px-3 py-1 text-xs tracking-[0.25em]"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPinDraft((visible) => !visible)}
+                      aria-label={showPinDraft ? 'Hide PIN' : 'Show PIN'}
+                      aria-pressed={showPinDraft}
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                    >
+                      {showPinDraft ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
+                      <span>{showPinDraft ? 'Hide PIN' : 'Show PIN'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -846,6 +873,7 @@ export function AdminPage() {
                             setPinNotice(`Host PIN saved for ${venue.name}.`)
                             setEditingPinVenue('')
                             setPinDraft('')
+                            setShowPinDraft(false)
                           })
                           .catch((error: unknown) => {
                             setPinError(error instanceof Error ? error.message : 'Could not update host PIN')

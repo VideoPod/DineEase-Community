@@ -84,7 +84,7 @@ export function WaitlistTrackPage() {
           <p className="mt-4 text-sm font-semibold capitalize text-slate-500">{entry.status}</p>
         )}
       </section>
-      {venue ? <SocratesCard venueSlug={venue.slug} variant="waitlist" /> : null}
+      {venue ? <SocratesCard venueSlug={venue.slug} venueName={venue.name} variant="waitlist" /> : null}
     </div>
   )
 }

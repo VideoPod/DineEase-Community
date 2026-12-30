@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { isFourDigitPin, isHostUnlocked } from '../lib/hostPin'
@@ -14,6 +15,7 @@ export function HostPinGate({ venue, children }: { venue: Venue; children: React
   const { unlockHostDashboard, lockHostDashboard } = useStore()
   const [unlocked, setUnlocked] = useState(() => isHostUnlocked(venue.id))
   const [pin, setPin] = useState('')
+  const [showPin, setShowPin] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const hasPin = Boolean(venue.pinSet || venue.hostPin)
@@ -22,6 +24,7 @@ export function HostPinGate({ venue, children }: { venue: Venue; children: React
     void lockHostDashboard(venue.id)
     setUnlocked(false)
     setPin('')
+    setShowPin(false)
     setError('')
   }
 
@@ -45,6 +48,7 @@ export function HostPinGate({ venue, children }: { venue: Venue; children: React
       setError(result.error || 'That PIN does not match this venue.')
       return
     }
+    setShowPin(false)
     setUnlocked(true)
   }
 
@@ -57,14 +61,27 @@ export function HostPinGate({ venue, children }: { venue: Venue; children: React
           <p className="mt-2 text-sm text-slate-500">Enter the 4-digit PIN to open this venue dashboard.</p>
           <label className="mt-4 block text-sm font-semibold">
             Host PIN
-            <input
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              inputMode="numeric"
-              autoComplete="off"
-              className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 tracking-[0.4em]"
-              placeholder="••••"
-            />
+            <div className="relative mt-1">
+              <input
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                type={showPin ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete="off"
+                className="w-full rounded-2xl border border-slate-200 py-2.5 pr-28 pl-3 tracking-[0.4em]"
+                placeholder="••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPin((visible) => !visible)}
+                aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                aria-pressed={showPin}
+                className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                {showPin ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                <span>{showPin ? 'Hide PIN' : 'Show PIN'}</span>
+              </button>
+            </div>
           </label>
           {error ? <p className="mt-3 text-sm font-semibold text-rose-600">{error}</p> : null}
           <button

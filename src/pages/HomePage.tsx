@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { VenueBadges } from '../components/Badges'
 import { ForFunForProfit } from '../components/ForFunForProfit'
+import { RestaurantPromoSection } from '../components/RestaurantPromoSection'
 import { hoursLabel, isOpenNow, venueWaitEstimate } from '../lib/slots'
 import { useStore } from '../lib/store'
 
@@ -63,6 +64,8 @@ export function HomePage() {
           />
         </label>
       </section>
+
+      <RestaurantPromoSection ctaMode="link" />
 
       {venues.length === 0 ? (
         <p className="rounded-3xl bg-white p-6 text-sm text-slate-500 shadow-sm">No venues match that search.</p>
