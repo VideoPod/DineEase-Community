@@ -117,7 +117,7 @@ function HostDashboardInner({ venue }: { venue: Venue }) {
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             <ToggleCard
-              title="Packers Game Day Mode"
+              title="Busy Game Day Mode"
               detail="Tightens pacing, raises wait estimates, and flags game-day parties."
               on={venue.packersGameDayMode}
               onToggle={() => void store.updateVenue(venue.id, { packersGameDayMode: !venue.packersGameDayMode })}
@@ -131,7 +131,7 @@ function HostDashboardInner({ venue }: { venue: Venue }) {
           </div>
           {venue.packersGameDayMode ? (
             <p className="rounded-2xl bg-[#006400] px-4 py-3 text-sm font-semibold text-white">
-              Packers Game Day Mode is on — watch large parties and Lambeau Window turns.
+              Busy Game Day Mode is on — watch large parties and Window Seating turns.
             </p>
           ) : null}
           <button

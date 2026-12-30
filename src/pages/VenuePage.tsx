@@ -75,6 +75,7 @@ export function VenuePage() {
 
       <section className="space-y-4">
         <h2 className="text-lg font-bold">Menu</h2>
+        <p className="text-xs text-slate-500">Food allergies? Please ask your server — tags are a guide only.</p>
         {venue.menu.map((category) => (
           <div key={category.id} className="rounded-3xl bg-white p-5 shadow-sm">
             <h3 className="font-bold text-[#003EF7]">{category.name}</h3>

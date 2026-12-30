@@ -35,7 +35,7 @@ export function VenueBadges({ venue }: { venue: Venue }) {
   return (
     <div className="flex flex-wrap gap-2">
       {venue.badges.includes('packers-gameday') || venue.packersGameDayMode ? (
-        <span className="rounded-full bg-[#006400] px-2.5 py-1 text-xs font-semibold text-white">Packers Game Day</span>
+        <span className="rounded-full bg-[#006400] px-2.5 py-1 text-xs font-semibold text-white">Game Day</span>
       ) : null}
       {venue.badges.includes('friday-fish-fry') || venue.fridayFishFryMode ? (
         <span className="rounded-full bg-[#FFB612] px-2.5 py-1 text-xs font-semibold text-[#0F172A]">Friday Fish Fry</span>

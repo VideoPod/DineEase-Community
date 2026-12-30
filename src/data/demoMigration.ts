@@ -18,7 +18,7 @@ const replacements = [
     "slug": "bay-beach-brewhouse",
     "name": "Bay Beach Brewhouse",
     "address": "Demo address 2, Green Bay, WI",
-    "tagline": "Titletown craft brews, wood-fired fare, Lambeau game-day atmosphere",
+    "tagline": "Craft brews, wood-fired fare, lively game-day atmosphere",
     "description": "Craft beer and wood-fired plates with a lively game-day room and a relaxed brewery dining pace."
   },
   {

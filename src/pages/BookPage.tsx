@@ -6,7 +6,7 @@ import { addDaysISO, formatShortDate, formatTime, todayISO } from '../lib/dates'
 import { allDayBlackout, remainingCovers, slotBlackout, slotsForDate } from '../lib/slots'
 import { useStore } from '../lib/store'
 
-const NOTE_CHIPS = ['Window Seat', 'Friday Fish Fry', 'Lambeau Game Day', 'Anniversary']
+const NOTE_CHIPS = ['Window Seat', 'Friday Fish Fry', 'Game Day', 'Anniversary']
 
 export function BookPage() {
   const { slug } = useParams()
@@ -208,7 +208,7 @@ export function BookPage() {
           </label>
         </div>
 
-        <p className="mt-4 text-sm font-semibold">Notes</p>
+        <label htmlFor="booking-notes" className="mt-4 block text-sm font-semibold">Notes</label>
         <div className="mt-2 flex flex-wrap gap-2">
           {NOTE_CHIPS.map((chip) => (
             <button
@@ -224,6 +224,7 @@ export function BookPage() {
           ))}
         </div>
         <textarea
+          id="booking-notes"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="mt-2 w-full rounded-2xl border border-slate-200 px-3 py-2.5 text-sm"

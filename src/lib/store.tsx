@@ -35,6 +35,7 @@ import {
   phpJoinWaitlist,
   phpAddVenue,
   phpDeleteVenue,
+  phpSetVenuePin,
   phpUpdateFeaturedMenu,
   phpLookupBooking,
   phpLookupWaitlist,
@@ -59,6 +60,7 @@ type StoreValue = {
   updateVenue: (venueId: string, patch: Partial<Venue>) => Promise<void>
   addVenue: (input: OwnerVenueInput) => Promise<Venue>
   deleteVenue: (venueId: string) => Promise<void>
+  setVenuePin: (venueId: string, hostPin: string) => Promise<void>
   refreshState: () => Promise<void>
   setMenu: (venueId: string, menu: MenuCategory[]) => Promise<void>
   updateFeaturedMenu: (venueId: string, featuredMenu: FeaturedMenuItem[]) => Promise<void>
@@ -293,6 +295,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return draft
         })
         return venue
+      },
+      setVenuePin: async (venueId, hostPin) => {
+        if (!/^\d{4}$/.test(hostPin)) throw new Error('Enter a 4-digit host PIN.')
+        if (modeRef.current === 'php') {
+          if (!readOwnerKey()) throw new Error('Owner key required to update a host PIN')
+          const next = await phpSetVenuePin(venueId, hostPin)
+          setState(next)
+          stateRef.current = next
+          return
+        }
+        await mutate((draft) => {
+          draft.venues = draft.venues.map((v) => (v.id === venueId ? { ...v, hostPin, pinSet: true } : v))
+          return draft
+        })
       },
       deleteVenue: async (venueId) => {
         if (stateRef.current.venues.length <= 1) {
@@ -542,9 +558,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       unlockHostDashboard: async (venueId, pin) => {
         if (modeRef.current === 'php') {
           try {
-            const venue = stateRef.current.venues.find((item) => item.id === venueId)
-            const create = venue ? venue.pinSet !== true && !/^\d{4}$/.test(venue.hostPin || '') : false
-            const full = await unlockPhpHost(venueId, pin, create)
+            const full = await unlockPhpHost(venueId, pin)
             unlockHost(venueId, pin)
             setState(full)
             stateRef.current = full
@@ -556,13 +570,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const venue = stateRef.current.venues.find((item) => item.id === venueId)
         if (!venue) return { ok: false, error: 'That PIN does not match this venue.' }
         if (!/^\d{4}$/.test(venue.hostPin || '')) {
-          if (!/^\d{4}$/.test(pin)) return { ok: false, error: 'Create a 4-digit host PIN.' }
-          await mutate((draft) => {
-            draft.venues = draft.venues.map((item) => (item.id === venueId ? { ...item, hostPin: pin } : item))
-            return draft
-          })
-          unlockHost(venueId, pin)
-          return { ok: true }
+          return { ok: false, error: "This venue's PIN hasn't been set yet — ask the DineEase owner." }
         }
         if (venue.hostPin !== pin) return { ok: false, error: 'That PIN does not match this venue.' }
         unlockHost(venueId, pin)

@@ -162,6 +162,9 @@ export function FeaturedMenu({ items }: { items: FeaturedMenuItem[] }) {
       <p className="mt-1 text-sm text-[#1E293B]">
         Hover, focus, or tap a dish to see a larger photo. Press Escape to close.
       </p>
+      <p className="mt-1 text-xs text-slate-500">
+        Food allergies? Please ask your server — tags are a guide only.
+      </p>
       <ul className="mt-4 divide-y divide-slate-200">
         {items.map((item) => {
           const previewId = `dish-preview-${item.id}`

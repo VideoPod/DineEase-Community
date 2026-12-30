@@ -60,7 +60,7 @@ export function ForFunForProfit() {
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#003EF7]" />
                   <span>
-                    <strong className="text-[#0F172A]">ADA-friendly menus that sell dishes:</strong> Replace hard-to-read
+                    <strong className="text-[#0F172A]">Easy-to-read mobile menus that sell dishes:</strong> Replace hard-to-read
                     PDFs with mobile HTML menus, hover/tap dish photos, dietary tags, and one-tap Easy Read mode.
                   </span>
                 </li>

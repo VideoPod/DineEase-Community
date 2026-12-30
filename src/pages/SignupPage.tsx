@@ -111,6 +111,9 @@ export function SignupPage() {
         <HoneypotField value={website} onChange={setWebsite} />
         <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">Free for restaurants</p>
         <h1 className="mt-2 text-2xl font-extrabold">Get DineEase Free for Your Restaurant</h1>
+        <p className="mt-2 text-sm font-medium text-slate-700">
+          DineEase is free in exchange for featuring The Socrates Challenge table game for your waiting guests.
+        </p>
         <p className="mt-2 text-sm text-slate-500">
           Tell us who owns the restaurant and who will run DineEase day to day. No monthly fee, no credit card, and no
           contract.

@@ -5,7 +5,7 @@ import { HoneypotField } from '../components/HoneypotField'
 import { estimateWaitMinutes } from '../lib/slots'
 import { useStore } from '../lib/store'
 
-const TAGS = ['Friday Fish Fry', 'Lambeau Package', 'Window Seat']
+const TAGS = ['Friday Fish Fry', 'Game Day Package', 'Window Seat']
 
 export function WaitlistJoinPage() {
   const { slug } = useParams()

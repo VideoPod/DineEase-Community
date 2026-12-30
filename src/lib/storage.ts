@@ -158,11 +158,11 @@ export async function savePhpState(state: AppState, expectedVersion: number, boo
   return normalizeState(data.state)
 }
 
-export async function unlockPhpHost(venueId: string, pin: string, create = false): Promise<AppState> {
+export async function unlockPhpHost(venueId: string, pin: string): Promise<AppState> {
   const res = await fetch(`${PHP_URL}?action=unlock`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ venueId, pin, create }),
+    body: JSON.stringify({ venueId, pin }),
   })
   const data = (await res.json()) as { ok?: boolean; state?: AppState; error?: string }
   if (!res.ok || !data.ok || !isAppState(data.state)) {
@@ -267,6 +267,19 @@ export async function phpUpdateFeaturedMenu(venueId: string, featuredMenu: Featu
   const data = (await res.json()) as { ok?: boolean; state?: AppState; error?: string }
   if (!res.ok || !data.ok || !data.state) {
     throw new Error(data.error || 'Could not save featured menu')
+  }
+  return normalizeState(data.state)
+}
+
+export async function phpSetVenuePin(venueId: string, hostPin: string): Promise<AppState> {
+  const res = await fetch(`${PHP_URL}?action=set_pin`, {
+    method: 'POST',
+    headers: phpHeaders(),
+    body: JSON.stringify({ venueId, hostPin }),
+  })
+  const data = (await res.json()) as { ok?: boolean; state?: AppState; error?: string }
+  if (!res.ok || !data.ok || !data.state) {
+    throw new Error(data.error || 'Could not update host PIN')
   }
   return normalizeState(data.state)
 }

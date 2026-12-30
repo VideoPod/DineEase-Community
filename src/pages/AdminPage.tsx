@@ -78,7 +78,7 @@ function ContactBlock({
 }
 
 export function AdminPage() {
-  const { mode, state, addVenue, deleteVenue, refreshState } = useStore()
+  const { mode, state, addVenue, deleteVenue, setVenuePin, refreshState } = useStore()
   const php = mode === 'php'
   const [unlocked, setUnlocked] = useState(isOwnerUnlocked)
   const [code, setCode] = useState('')
@@ -103,6 +103,10 @@ export function AdminPage() {
   const [venueError, setVenueError] = useState('')
   const [copied, setCopied] = useState('')
   const [pendingDelete, setPendingDelete] = useState('')
+  const [editingPinVenue, setEditingPinVenue] = useState('')
+  const [pinDraft, setPinDraft] = useState('')
+  const [pinNotice, setPinNotice] = useState('')
+  const [pinError, setPinError] = useState('')
   const addVenueRef = useRef<HTMLElement | null>(null)
 
   const reloadSignups = async () => {
@@ -785,6 +789,8 @@ export function AdminPage() {
       <section className="rounded-3xl bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold">Active venues</h2>
         {copied ? <p className="mt-2 text-sm font-semibold text-[#006400]">Copied!</p> : null}
+        {pinNotice ? <p className="mt-2 text-sm font-semibold text-[#006400]">{pinNotice}</p> : null}
+        {pinError ? <p className="mt-2 text-sm font-semibold text-rose-600">{pinError}</p> : null}
         <div className="mt-3 space-y-3">
           {state.venues.map((venue) => (
             <article key={venue.id} className="rounded-2xl border border-slate-200 p-4">
@@ -792,6 +798,9 @@ export function AdminPage() {
                 <div>
                   <h3 className="font-bold">{venue.name}</h3>
                   <p className="text-sm text-slate-500">{venue.address}</p>
+                  <p className="mt-1 text-xs font-semibold text-slate-600">
+                    {venue.pinSet || venue.hostPin ? 'Host PIN set' : 'No host PIN set yet'}
+                  </p>
                 </div>
                 <Link to={`/venue/${venue.slug}`} className="text-sm font-semibold text-[#003EF7]">
                   Open
@@ -812,6 +821,66 @@ export function AdminPage() {
                 >
                   {copied === `${venue.name} host URL` ? 'Copied host URL' : 'Copy host URL'}
                 </button>
+                {editingPinVenue === venue.id ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={pinDraft}
+                      onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder="4-digit PIN"
+                      aria-label={`New 4-digit host PIN for ${venue.name}`}
+                      className="w-28 rounded-full border border-slate-300 px-3 py-1 text-xs tracking-[0.25em]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPinError('')
+                        setPinNotice('')
+                        if (!/^\d{4}$/.test(pinDraft)) {
+                          setPinError('Enter a 4-digit host PIN.')
+                          return
+                        }
+                        void setVenuePin(venue.id, pinDraft)
+                          .then(() => {
+                            setPinNotice(`Host PIN saved for ${venue.name}.`)
+                            setEditingPinVenue('')
+                            setPinDraft('')
+                          })
+                          .catch((error: unknown) => {
+                            setPinError(error instanceof Error ? error.message : 'Could not update host PIN')
+                          })
+                      }}
+                      className="rounded-full bg-[#003EF7] px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      Save PIN
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPinVenue('')
+                        setPinDraft('')
+                        setPinError('')
+                      }}
+                      className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPinVenue(venue.id)
+                      setPinDraft('')
+                      setPinError('')
+                      setPinNotice('')
+                    }}
+                    className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#003EF7]"
+                  >
+                    {venue.pinSet || venue.hostPin ? 'Reset PIN' : 'Set PIN'}
+                  </button>
+                )}
                 {pendingDelete === venue.id ? (
                   <>
                     <button

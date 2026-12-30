@@ -15,7 +15,7 @@ There is **no monthly fee** and **no MySQL database**. The Community Edition run
 - 4-digit Host Stand PIN for each venue
 - Phone bookings, walk-ins, and one-tap SMS/Call guest links
 - Editable floor plan, table sections, and blackout dates
-- Menu, hours, Packers Game Day Mode, and Friday Fish Fry Mode
+- Menu, hours, Busy Game Day Mode, and Friday Fish Fry Mode
 - Featured Menu photo cards with hover, tap, and keyboard preview
 - Optional dietary badges on featured dishes, plus an Easy Read larger-text high-contrast toggle
 - Printable table QR kit and host-stand poster
@@ -44,7 +44,7 @@ The app ships with fictional Green Bay-inspired demo venues, menus, reservations
 - The Marbled Perch Tavern
 - Dead Head Bar & Grill
 
-Sample guest names and contact details are fictional demo data. Demo venues start without a shipped host PIN. Open a venue dashboard and create a 4-digit PIN on the first visit, then change it later in Menu & Hours.
+Sample guest names and contact details are fictional demo data. Demo venues start without a shipped host PIN. Set or reset a venue's 4-digit host PIN in Owner Admin, then change it later in Menu & Hours.
 
 ## 5-minute 20i / PHP shared-hosting install
 
@@ -119,7 +119,7 @@ npm install
 npm run dev
 ```
 
-Then open the URL Vite prints. Use **Host Dashboard** to approve reservations, toggle Packers Game Day Mode or Friday Fish Fry Mode, seat waitlist parties, and print the QR kit.
+Then open the URL Vite prints. Use **Host Dashboard** to approve reservations, toggle Busy Game Day Mode or Friday Fish Fry Mode, seat waitlist parties, and print the QR kit.
 
 ```bash
 npm run build

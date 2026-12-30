@@ -628,7 +628,7 @@ try {
             'slug' => 'bay-beach-brewhouse',
             'name' => 'Bay Beach Brewhouse',
             'address' => 'Demo address 2, Green Bay, WI',
-            'tagline' => 'Titletown craft brews, wood-fired fare, Lambeau game-day atmosphere',
+            'tagline' => 'Craft brews, wood-fired fare, lively game-day atmosphere',
             'description' => 'Craft beer and wood-fired plates with a lively game-day room and a relaxed brewery dining pace.'
         ),
         array(
@@ -731,6 +731,184 @@ try {
                 echo json_encode(array('ok' => false, 'error' => 'Could not save demo venue update'));
                 exit;
             }
+        }
+    }
+
+    // One-time legal-fixes migration: label Dead Head as private demo and neutralize brand names in live data
+    // while preserving all bookings, waitlist entries, and host PINs.
+    if (is_array($state) && isset($state['venues']) && is_array($state['venues']) && empty($state['legalFixesMigration20261230'])) {
+        $beforeLegalMigration = $state;
+        $legalChanged = false;
+        $deadHeadLabel = 'Private demo — not open to the public. Bookings are for practice only.';
+
+        foreach ($state['venues'] as $vIdx => $v) {
+            if (!is_array($v)) {
+                continue;
+            }
+            $vChanged = false;
+            $vid = (string) ($v['id'] ?? '');
+            $vslug = (string) ($v['slug'] ?? '');
+
+            if ($vid === 'ven_deadhead' || $vslug === 'dead-head-bar-grill') {
+                if (empty($v['isDemo']) || ($v['demoLabel'] ?? '') !== $deadHeadLabel) {
+                    $v['isDemo'] = true;
+                    $v['demoLabel'] = $deadHeadLabel;
+                    $vChanged = true;
+                }
+            }
+
+            if (isset($v['tagline']) && is_string($v['tagline'])) {
+                $newTagline = str_replace(
+                    array('Titletown craft brews, wood-fired fare, Lambeau game-day atmosphere', 'Titletown', 'Lambeau'),
+                    array('Craft brews, wood-fired fare, lively game-day atmosphere', 'House', 'Game Day'),
+                    $v['tagline']
+                );
+                if ($newTagline !== $v['tagline']) {
+                    $v['tagline'] = $newTagline;
+                    $vChanged = true;
+                }
+            }
+
+            if (isset($v['sections']) && is_array($v['sections'])) {
+                foreach ($v['sections'] as $sIdx => $sec) {
+                    if ($sec === 'Lambeau Window') {
+                        $v['sections'][$sIdx] = 'Window Seating';
+                        $vChanged = true;
+                    }
+                }
+            }
+
+            if (isset($v['tables']) && is_array($v['tables'])) {
+                foreach ($v['tables'] as $tIdx => $tbl) {
+                    if (is_array($tbl) && ($tbl['section'] ?? '') === 'Lambeau Window') {
+                        $v['tables'][$tIdx]['section'] = 'Window Seating';
+                        $vChanged = true;
+                    }
+                }
+            }
+
+            if (isset($v['menu']) && is_array($v['menu'])) {
+                foreach ($v['menu'] as $cIdx => $cat) {
+                    if (!is_array($cat)) {
+                        continue;
+                    }
+                    if (isset($cat['name']) && is_string($cat['name'])) {
+                        $newCatName = str_replace(
+                            array('Titletown Plates', 'Lambeau Package'),
+                            array('House Plates', 'Game Day Package'),
+                            $cat['name']
+                        );
+                        if ($newCatName !== $cat['name']) {
+                            $v['menu'][$cIdx]['name'] = $newCatName;
+                            $vChanged = true;
+                        }
+                    }
+                    if (isset($cat['items']) && is_array($cat['items'])) {
+                        foreach ($cat['items'] as $iIdx => $item) {
+                            if (!is_array($item)) {
+                                continue;
+                            }
+                            if (isset($item['name']) && is_string($item['name'])) {
+                                $newItemName = str_replace(
+                                    array('Titletown IPA', 'Lambeau Package'),
+                                    array('House IPA', 'Game Day Package'),
+                                    $item['name']
+                                );
+                                if ($newItemName !== $item['name']) {
+                                    $v['menu'][$cIdx]['items'][$iIdx]['name'] = $newItemName;
+                                    $vChanged = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (isset($v['featuredMenu']) && is_array($v['featuredMenu'])) {
+                foreach ($v['featuredMenu'] as $fIdx => $fItem) {
+                    if (!is_array($fItem)) {
+                        continue;
+                    }
+                    if (isset($fItem['name']) && is_string($fItem['name'])) {
+                        $newFName = str_replace(
+                            array('Titletown IPA', 'Lambeau Package'),
+                            array('House IPA', 'Game Day Package'),
+                            $fItem['name']
+                        );
+                        if ($newFName !== $fItem['name']) {
+                            $v['featuredMenu'][$fIdx]['name'] = $newFName;
+                            $vChanged = true;
+                        }
+                    }
+                }
+            }
+
+            if ($vChanged) {
+                $state['venues'][$vIdx] = $v;
+                $legalChanged = true;
+            }
+        }
+
+        if (isset($state['reservations']) && is_array($state['reservations'])) {
+            foreach ($state['reservations'] as $rIdx => $res) {
+                if (is_array($res) && isset($res['notes']) && is_string($res['notes'])) {
+                    $newNotes = str_replace(
+                        array('Lambeau Game Day', 'Lambeau Package', 'Lambeau Window'),
+                        array('Game Day', 'Game Day Package', 'Window Seating'),
+                        $res['notes']
+                    );
+                    if ($newNotes !== $res['notes']) {
+                        $state['reservations'][$rIdx]['notes'] = $newNotes;
+                        $legalChanged = true;
+                    }
+                }
+            }
+        }
+
+        if (isset($state['waitlist']) && is_array($state['waitlist'])) {
+            foreach ($state['waitlist'] as $wIdx => $wl) {
+                if (!is_array($wl)) {
+                    continue;
+                }
+                if (isset($wl['tags']) && is_array($wl['tags'])) {
+                    foreach ($wl['tags'] as $tIdx => $tag) {
+                        if (is_string($tag)) {
+                            $newTag = str_replace(
+                                array('Lambeau Package', 'Lambeau Window'),
+                                array('Game Day Package', 'Window Seating'),
+                                $tag
+                            );
+                            if ($newTag !== $tag) {
+                                $state['waitlist'][$wIdx]['tags'][$tIdx] = $newTag;
+                                $legalChanged = true;
+                            }
+                        }
+                    }
+                }
+                if (isset($wl['notes']) && is_string($wl['notes'])) {
+                    $newWNotes = str_replace(
+                        array('Lambeau Game Day', 'Lambeau Package'),
+                        array('Game Day', 'Game Day Package'),
+                        $wl['notes']
+                    );
+                    if ($newWNotes !== $wl['notes']) {
+                        $state['waitlist'][$wIdx]['notes'] = $newWNotes;
+                        $legalChanged = true;
+                    }
+                }
+            }
+        }
+
+        $state['legalFixesMigration20261230'] = true;
+        $legalBackup = $storeDir . '/state-before-legal-fixes-2026-12-30.json';
+        $legalBackupSaved = is_file($legalBackup) || dineease_write($legalBackup, $beforeLegalMigration);
+        if ($legalChanged) {
+            $state['version'] = (int) ($state['version'] ?? 0) + 1;
+        }
+        if (!$legalBackupSaved || !dineease_write($dataFile, $state)) {
+            http_response_code(500);
+            echo json_encode(array('ok' => false, 'error' => 'Could not save legal fixes update'));
+            exit;
         }
     }
 
@@ -851,6 +1029,47 @@ try {
         exit;
     }
 
+    if ($action === 'set_pin' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        dineease_require_owner();
+        if ($state === null) {
+            http_response_code(409);
+            echo json_encode(['ok' => false, 'error' => 'Store is empty']);
+            exit;
+        }
+        $body = dineease_body($maxBytes);
+        $pinVenueId = dineease_text($body['venueId'] ?? '', 80);
+        $newPin = dineease_text($body['hostPin'] ?? '', 4);
+        if ($pinVenueId === '' || !preg_match('/^\d{4}$/', $newPin)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Venue and a 4-digit host PIN are required']);
+            exit;
+        }
+        $found = false;
+        foreach ($state['venues'] as &$venue) {
+            if (!is_array($venue) || (string) ($venue['id'] ?? '') !== $pinVenueId) {
+                continue;
+            }
+            $venue['hostPin'] = $newPin;
+            $found = true;
+            break;
+        }
+        unset($venue);
+        if (!$found) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Venue not found']);
+            exit;
+        }
+        $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
+        if (!dineease_write($dataFile, $state)) {
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'Could not save host PIN']);
+            exit;
+        }
+        dineease_pin_clear($rateFile, $pinVenueId);
+        echo json_encode(['ok' => true, 'state' => dineease_public_state($state)]);
+        exit;
+    }
+
     if ($action === 'featured_menu' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         dineease_require_owner();
         if ($state === null) {
@@ -937,27 +1156,8 @@ try {
             }
         }
         if ($needsPin) {
-            if (!$createPin) {
-                http_response_code(401);
-                echo json_encode(['ok' => false, 'error' => 'PIN does not match']);
-                exit;
-            }
-            if (!preg_match('/^\d{4}$/', $tryPin) || $state === null) {
-                http_response_code(400);
-                echo json_encode(['ok' => false, 'error' => 'Create a 4-digit host PIN']);
-                exit;
-            }
-            foreach ($state['venues'] as &$venue) {
-                if (is_array($venue) && (string) ($venue['id'] ?? '') === $tryVenue) {
-                    $venue['hostPin'] = $tryPin;
-                    break;
-                }
-            }
-            unset($venue);
-            $state['version'] = ((int) ($state['version'] ?? 0)) + 1;
-            dineease_write($dataFile, $state);
-            dineease_pin_clear($rateFile, $tryVenue);
-            echo json_encode(['ok' => true, 'state' => dineease_host_state($state, $tryVenue)]);
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => "This venue's PIN hasn't been set yet — ask the DineEase owner."]);
             exit;
         }
         if (!dineease_pin_matches($state, $tryPin, $tryVenue)) {

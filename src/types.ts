@@ -64,6 +64,7 @@ export type Blackout = {
 
 export type Venue = {
   isDemo?: boolean
+  demoLabel?: string
   id: string
   slug: string
   name: string
@@ -127,4 +128,4 @@ export type AppState = {
 
 export type PersistenceMode = 'local' | 'php'
 
-export const DEFAULT_SECTIONS = ['Lambeau Window', 'Main Dining', 'Bar & Lounge', 'Fish Fry Overflow']
+export const DEFAULT_SECTIONS = ['Window Seating', 'Main Dining', 'Bar & Lounge', 'Fish Fry Overflow']

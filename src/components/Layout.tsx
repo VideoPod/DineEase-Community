@@ -114,6 +114,9 @@ export function Layout() {
           </a>{' '}
           · Veteran-Owned &amp; Woman-Owned · Green Bay, WI · (920) 785-1219
         </p>
+        <p className="text-[11px] text-slate-400">
+          DineEase is not affiliated with the Green Bay Packers or the NFL.
+        </p>
       </footer>
 
       <nav className="app-chrome no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur safe-bottom">

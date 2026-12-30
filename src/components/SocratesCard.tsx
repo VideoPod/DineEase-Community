@@ -16,7 +16,7 @@ export function SocratesCard({ variant }: Props) {
   return (
     <section className="overflow-hidden rounded-3xl border border-[#D4AF37]/50 bg-[#0F172A] text-white shadow-lg">
       <div className="bg-gradient-to-r from-[#D4AF37] via-[#FFB612] to-[#D4AF37] px-5 py-2 text-center text-xs font-semibold tracking-[0.18em] text-[#0F172A] uppercase">
-        A hospitality perk from your hosts
+        A hospitality perk from your hosts · DineEase by Real Wisconsin Website Design
       </div>
       <div className="space-y-4 px-5 py-6">
         <p className="text-xs font-semibold tracking-[0.2em] text-[#FFB612] uppercase">The Socrates Challenge™</p>
