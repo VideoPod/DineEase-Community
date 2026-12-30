@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /host
+Disallow: /api/
+
+Sitemap: https://dineease.realwis.com/sitemap.xml
