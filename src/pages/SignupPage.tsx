@@ -112,8 +112,22 @@ export function SignupPage() {
         <p className="text-xs font-semibold tracking-[0.18em] text-[#003EF7] uppercase">Free for restaurants</p>
         <h1 className="mt-2 text-2xl font-extrabold">Get DineEase Free for Your Restaurant</h1>
         <p className="mt-2 text-sm text-slate-500">
-          Tell us who owns the restaurant and who will run DineEase day to day. No monthly fee.
+          Tell us who owns the restaurant and who will run DineEase day to day. No monthly fee, no credit card, and no
+          contract.
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border border-slate-200 bg-[#F8F9FC] px-3.5 py-2.5 text-xs">
+          <Link to="/walk-away" className="font-bold text-[#003EF7] hover:underline">
+            Read our Walk Away Anytime Guarantee →
+          </Link>
+          <a
+            href="/DineEase-Host-Stand-Cheat-Sheet.pdf"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-slate-700 hover:text-[#003EF7] hover:underline"
+          >
+            Download 1-Page Host Cheat Sheet (PDF)
+          </a>
+        </div>
 
         <label className="mt-4 block text-sm font-semibold">
           Restaurant name
@@ -255,6 +269,14 @@ export function SignupPage() {
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-2xl border border-slate-200 px-3 py-2.5 text-sm" />
         </label>
         {error ? <p className="mt-3 text-sm font-semibold text-rose-600">{error}</p> : null}
+        <p className="mt-4 flex items-start gap-2.5 rounded-2xl border border-blue-100 bg-blue-50 px-3.5 py-3 text-sm leading-relaxed text-slate-600">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 h-4 w-4 shrink-0 text-[#003EF7]">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          <span>This is just the start — after approval we'll build out your floor plan, menu, photos, and more together, just like our demo restaurants.</span>
+        </p>
         <button
           type="button"
           disabled={saving}
