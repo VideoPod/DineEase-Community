@@ -106,6 +106,14 @@ export function Layout() {
           <NavLink to="/admin" className="font-semibold text-[#003EF7] hover:underline">
             Owner Admin
           </NavLink>
+          <span>·</span>
+          <NavLink to="/privacy" className="font-semibold text-[#003EF7] hover:underline">
+            Privacy Policy
+          </NavLink>
+          <span>·</span>
+          <NavLink to="/terms" className="font-semibold text-[#003EF7] hover:underline">
+            Terms of Service
+          </NavLink>
         </p>
         <p>
           DineEase is powered by{' '}
