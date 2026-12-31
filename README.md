@@ -25,7 +25,9 @@ There is **no monthly fee** and **no MySQL database**. The Community Edition run
 
 ## Community Edition & The Socrates Challenge™
 
-DineEase is free to use and host as long as the built-in **The Socrates Challenge™** “Play While You Wait” guest experience stays intact:
+DineEase is free under the MIT license. If you use it, we kindly ask that you keep the built-in Socrates Challenge 'Play While You Wait' features. It's how we keep DineEase free.
+
+These features include:
 
 1. Booking confirmation card: **Waiting for your table? Play The Socrates Challenge!** linking to [https://knowthyselfgame.com/](https://knowthyselfgame.com/)
 2. Live waitlist tracker card with the same invitation

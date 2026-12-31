@@ -64,7 +64,7 @@ export function PrintKit() {
       </article>
 
       <article className="print-sheet mx-auto max-w-3xl rounded-3xl border-4 border-[#0F172A] bg-white p-8 text-center shadow-sm">
-        <p className="text-xs font-semibold tracking-[0.22em] text-[#D4AF37] uppercase">Host stand poster</p>
+        <p className="text-xs font-semibold tracking-[0.22em] text-[#0F172A] uppercase">Host stand poster</p>
         <h2 className="mt-2 text-4xl font-extrabold">Welcome to {venue.name}</h2>
         <p className="mt-2 text-slate-600">Scan to join the live waitlist or book a table. Then play while you wait.</p>
         <div className="mt-8 grid gap-8 md:grid-cols-2">

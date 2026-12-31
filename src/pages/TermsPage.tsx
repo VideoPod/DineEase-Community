@@ -81,6 +81,9 @@ export function TermsPage() {
             by law, Real Wisconsin Website Design is not liable for any indirect, incidental, or consequential damages,
             downtime, or restaurant service issues arising from use of DineEase.
           </p>
+          <p className="mt-3">
+            DineEase provides accessibility features such as Easy Read but does not guarantee that any restaurant meets ADA or other accessibility laws.
+          </p>
         </section>
 
         <section>

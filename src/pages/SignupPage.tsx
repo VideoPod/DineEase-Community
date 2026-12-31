@@ -282,6 +282,9 @@ export function SignupPage() {
           </svg>
           <span>This is just the start — after approval we'll build out your floor plan, menu, photos, and more together, just like our demo restaurants.</span>
         </p>
+        <p className="mt-3 px-1 text-sm leading-relaxed text-slate-600">
+          Please send or approve only photos you took or have permission to use.
+        </p>
         <button
           type="button"
           disabled={saving}

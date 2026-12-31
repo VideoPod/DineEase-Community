@@ -226,6 +226,7 @@ export function BookPage() {
         </div>
         <textarea
           id="booking-notes"
+          aria-label="Notes for the host"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="mt-2 w-full rounded-2xl border border-slate-200 px-3 py-2.5 text-sm"
