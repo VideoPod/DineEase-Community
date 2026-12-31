@@ -47,6 +47,7 @@ export function PrivacyPage() {
             <li>
               Reservation and waitlist entries are stored on our 20i web server solely so the participating restaurant
               can manage tables and wait times.
+              Guest reservation and waitlist details are automatically deleted 90 days after the visit.
             </li>
             <li>
               Restaurant signup submissions are stored on our server and emailed to Real Wisconsin Website Design so we

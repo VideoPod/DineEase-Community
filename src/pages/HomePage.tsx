@@ -1,5 +1,5 @@
 import { DemoVenueLabel } from '../components/DemoVenue'
-import { Clock3, MapPin, Search, ShieldCheck } from 'lucide-react'
+import { Clock3, Dice5, MapPin, Search, ShieldCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { VenueBadges } from '../components/Badges'
@@ -53,6 +53,15 @@ export function HomePage() {
             <ShieldCheck size={15} className="text-[#FFB612]" />
             Walk Away Anytime Guarantee
           </Link>
+          <a
+            href="https://knowthyselfgame.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#1E293B] px-4 py-2 text-sm font-semibold text-white hover:border-[#FFB612]"
+          >
+            <Dice5 size={15} className="text-[#FFB612]" />
+            Play the Free Table Game
+          </a>
         </div>
         <label className="mt-5 flex items-center gap-2 rounded-2xl bg-white px-3 py-3 text-slate-700">
           <Search size={18} />

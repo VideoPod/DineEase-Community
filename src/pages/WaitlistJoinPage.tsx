@@ -1,4 +1,5 @@
 import { DemoBookingNote } from '../components/DemoVenue'
+import { GuestPrivacyNote } from '../components/GuestPrivacyNote'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HoneypotField } from '../components/HoneypotField'
@@ -118,6 +119,7 @@ export function WaitlistJoinPage() {
           ))}
         </div>
         {error ? <p className="mt-3 text-sm font-semibold text-rose-600">{error}</p> : null}
+        <GuestPrivacyNote />
         <button
           type="button"
           onClick={() => void submit()}

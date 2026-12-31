@@ -1,4 +1,5 @@
-import { DemoBookingNote } from '../components/DemoVenue'
+import { DemoBookingNote, isDemoVenue } from '../components/DemoVenue'
+import { GuestPrivacyNote } from '../components/GuestPrivacyNote'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HoneypotField } from '../components/HoneypotField'
@@ -234,13 +235,14 @@ export function BookPage() {
 
         {error ? <p className="mt-3 text-sm font-semibold text-rose-600">{error}</p> : null}
 
+        <GuestPrivacyNote />
         <button
           type="button"
           disabled={saving || Boolean(dayBlackout)}
           onClick={() => void submit()}
           className="mt-4 w-full rounded-2xl bg-[#003EF7] py-3 text-sm font-bold text-white hover:bg-[#0029B8] disabled:bg-slate-300"
         >
-          {saving ? 'Confirming…' : dayBlackout ? 'Booking closed' : 'Confirm reservation'}
+          {saving ? 'Confirming…' : dayBlackout ? 'Booking closed' : isDemoVenue(venue) ? 'Save practice reservation' : 'Confirm reservation'}
         </button>
       </section>
     </div>

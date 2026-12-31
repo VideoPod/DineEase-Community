@@ -53,8 +53,87 @@ function dineease_valid_state($state): bool
         && is_array($state['waitlist']);
 }
 
+function dineease_guest_timestamp(array $entry, string $collection): ?int
+{
+    $zone = new DateTimeZone('America/Chicago');
+    try {
+        if ($collection === 'reservations') {
+            $date = $entry['date'] ?? null;
+            $time = $entry['time'] ?? null;
+            if (!is_string($date) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $date, $d)
+                || !checkdate((int) $d[2], (int) $d[3], (int) $d[1])) {
+                return null;
+            }
+            if ($time === null || $time === '') {
+                // If no time was recorded, retain the reservation until the end of that day.
+                $hour = 23;
+                $minute = 59;
+                $second = 59;
+            } else {
+                if (!is_string($time) || !preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp][Mm]))?\z/', trim($time), $t)) {
+                    return null;
+                }
+                $hour = (int) $t[1];
+                $minute = (int) $t[2];
+                $second = isset($t[3]) && $t[3] !== '' ? (int) $t[3] : 0;
+                if (!empty($t[4])) {
+                    if ($hour < 1 || $hour > 12) {
+                        return null;
+                    }
+                    $hour = ($hour % 12) + (strtoupper($t[4]) === 'PM' ? 12 : 0);
+                }
+                if ($hour > 23 || $minute > 59 || $second > 59) {
+                    return null;
+                }
+            }
+            $value = sprintf('%s %02d:%02d:%02d', $date, $hour, $minute, $second);
+            return (new DateTimeImmutable($value, $zone))->getTimestamp();
+        }
+
+        $joined = $entry['joinedAt'] ?? null;
+        if (!is_string($joined)
+            || !preg_match('/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?\z/', $joined, $j)
+            || !checkdate((int) $j[2], (int) $j[3], (int) $j[1])
+            || (int) $j[4] > 23 || (int) $j[5] > 59
+            || (isset($j[6]) && $j[6] !== '' && (int) $j[6] > 59)) {
+            return null;
+        }
+        return (new DateTimeImmutable($joined, $zone))->getTimestamp();
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function dineease_prune_guest_data(array $state, ?int $now = null): array
+{
+    if (!dineease_valid_state($state)) {
+        return $state;
+    }
+    $cutoff = ($now ?? time()) - (90 * 24 * 60 * 60);
+    foreach (array('reservations', 'waitlist') as $collection) {
+        $kept = array();
+        foreach ($state[$collection] as $key => $entry) {
+            // Preserve entries with missing or unrecognized dates rather than guessing.
+            $timestamp = is_array($entry) ? dineease_guest_timestamp($entry, $collection) : null;
+            if ($timestamp !== null && $timestamp < $cutoff) {
+                continue;
+            }
+            $kept[$key] = $entry;
+        }
+        if (count($kept) !== count($state[$collection])) {
+            $state[$collection] = dineease_is_list($state[$collection]) ? array_values($kept) : $kept;
+        }
+    }
+    return $state;
+}
+
 function dineease_write(string $dataFile, array $state): bool
 {
+    // Apply retention whenever the main application state is saved.
+    // Leave rate-limit files, seed data, and existing backups untouched.
+    if ($dataFile === __DIR__ . '/store/dineease-state.json') {
+        $state = dineease_prune_guest_data($state);
+    }
     $encoded = json_encode($state, JSON_UNESCAPED_SLASHES);
     if ($encoded === false) {
         return false;
@@ -606,6 +685,22 @@ try {
             dineease_write($dataFile, $seed);
             $state = $seed;
         }
+    }
+
+    // Automatically remove guest details more than 90 days after the visit.
+    // The exclusive state lock acquired above is held through this write.
+    if (dineease_valid_state($state)) {
+        $retained = dineease_prune_guest_data($state);
+        if ($retained !== $state) {
+            $retained['version'] = (int) ($state['version'] ?? 0) + 1;
+            if (!dineease_write($dataFile, $retained)) {
+                http_response_code(500);
+                echo json_encode(array('ok' => false, 'error' => 'Could not remove expired guest data'));
+                exit;
+            }
+            $state = $retained;
+        }
+        unset($retained);
     }
 
     // Convert existing demo listings in place while preserving PINs, bookings, and waitlists.
@@ -1277,6 +1372,7 @@ try {
         }
         $replaceAll = !$bootstrap && $ownerOk && $venueSetChanged;
         $next = $bootstrap || $replaceAll ? $body['state'] : dineease_merge_host_save($state, $body['state'], $venueId);
+        $next = dineease_prune_guest_data($next);
         $next['version'] = $currentVersion + 1;
         if (!dineease_write($dataFile, $next)) {
             http_response_code(500);
