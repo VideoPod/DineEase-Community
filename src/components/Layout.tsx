@@ -111,6 +111,10 @@ export function Layout() {
             Privacy Policy
           </NavLink>
           <span>·</span>
+          <NavLink to="/kit" className="font-semibold text-[#003EF7] hover:underline">
+            Owner Kit
+          </NavLink>
+          <span>·</span>
           <NavLink to="/terms" className="font-semibold text-[#003EF7] hover:underline">
             Terms of Service
           </NavLink>

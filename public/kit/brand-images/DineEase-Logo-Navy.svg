@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="DineEase">
+  <rect width="180" height="180" rx="40" fill="#0F172A"/>
+  <rect x="28" y="78" width="124" height="18" rx="4" fill="#FFB612"/>
+  <rect x="46" y="96" width="14" height="42" rx="4" fill="#FFFFFF"/>
+  <rect x="120" y="96" width="14" height="42" rx="4" fill="#FFFFFF"/>
+  <circle cx="90" cy="54" r="20" fill="#003EF7"/>
+  <text x="90" y="62" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">D</text>
+</svg>

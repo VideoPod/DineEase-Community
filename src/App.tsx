@@ -5,6 +5,7 @@ import { AdminPage } from './pages/AdminPage'
 import { BookPage } from './pages/BookPage'
 import { BookingPage } from './pages/BookingPage'
 import { HomePage } from './pages/HomePage'
+import { KitPage } from './pages/KitPage'
 import { HostDashboard } from './pages/HostDashboard'
 import { HostHome } from './pages/HostHome'
 import { ManagePage, WaitlistLookupPage } from './pages/ManagePage'
@@ -34,6 +35,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/kit" element={<KitPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/walk-away" element={<WalkAwayPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />

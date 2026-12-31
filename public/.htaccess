@@ -10,6 +10,7 @@ DirectoryIndex index.html
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+  RewriteRule ^kit/?$ /index.html [L]
   RewriteRule ^index\.html$ - [L]
 
   RewriteCond %{REQUEST_URI} ^/api/ [NC]
