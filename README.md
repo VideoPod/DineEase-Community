@@ -23,9 +23,9 @@ There is **no monthly fee** and **no MySQL database**. The Community Edition run
 - Owner Admin panel for incoming signups, venue setup, featured menu photos, and guest/host URLs
 - Zero-setup PHP + JSON backend, with automatic `localStorage` fallback when PHP is not running
 
-## Community Edition & The Socrates Challenge™
+## A Friendly Request (Not a License Condition)
 
-DineEase is free under the MIT license. If you use it, we kindly ask that you keep the built-in Socrates Challenge 'Play While You Wait' features. It's how we keep DineEase free.
+If you use or share DineEase, we kindly ask that you keep [The Socrates Challenge](https://knowthyselfgame.com/) "Play While You Wait" features, because that's how DineEase stays free. This is a request only, not a license condition. The MIT License governs your use of DineEase.
 
 These features include:
 
@@ -33,8 +33,6 @@ These features include:
 2. Live waitlist tracker card with the same invitation
 3. Footer note with the play link and the show Discord ([https://discord.gg/S2f7k3ZvG8](https://discord.gg/S2f7k3ZvG8))
 4. Printable table card and host-stand poster with both the venue QR and the Socrates Challenge QR
-
-See [LICENSE](LICENSE) for the MIT license from Jim Murphy / Real Wisconsin Website Design.
 
 ## Demo venues
 
@@ -133,3 +131,7 @@ Local Vite preview does not execute PHP, so DineEase falls back to `localStorage
 ## Stack
 
 React, Vite, Tailwind CSS, and optional PHP 8.0+ with no database.
+
+## License
+
+This project is MIT licensed. See [LICENSE](LICENSE).

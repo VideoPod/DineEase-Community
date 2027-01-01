@@ -6,6 +6,53 @@ import { appBase } from '../lib/api'
 
 // Anchored to the app root so links work from both /kit and /kit/.
 const kitFile = (file: string) => `${appBase()}kit/${file}`
+const downloadFile = (file: string) => `${appBase()}downloads/${file}`
+
+
+type PrintableFlyer = {
+  title: string
+  subtitle: string
+  audience: string
+  file: string
+}
+
+const printableFlyers: PrintableFlyer[] = [
+  {
+    title: 'DineEase: How It Works (Portrait)',
+    subtitle: '8.5×11 in one-page flyer for restaurant owners',
+    audience: 'For owners',
+    file: 'DineEase-How-It-Works-Portrait.pdf',
+  },
+  {
+    title: 'DineEase: How It Works (Landscape)',
+    subtitle: '11×8.5 in 3-panel show-and-tell flyer for owners',
+    audience: 'For owners',
+    file: 'DineEase-How-It-Works-Landscape.pdf',
+  },
+  {
+    title: 'The Socrates Challenge: How to Play (Portrait)',
+    subtitle: '8.5×11 in one-page guide for waiting guests & couples',
+    audience: 'For guests',
+    file: 'Socrates-How-To-Play-Portrait.pdf',
+  },
+  {
+    title: 'The Socrates Challenge: How to Play (Landscape)',
+    subtitle: '11×8.5 in 3-panel table guide for waiting guests',
+    audience: 'For guests',
+    file: 'Socrates-How-To-Play-Landscape.pdf',
+  },
+]
+
+const whatsNew = [
+  {
+    date: 'Jan 1, 2027',
+    text: 'New downloads: DineEase How It Works flyers (portrait & landscape) and The Socrates Challenge How to Play flyers.',
+  },
+  {
+    date: 'Dec 31, 2026',
+    text: 'Owner & Press Kit page launched.',
+  },
+]
 
 const FULL_KIT = 'DineEase-Owner-Kit-2026-12-31.zip'
 
@@ -159,6 +206,66 @@ export function KitPage() {
         </div>
       </section>
 
+      <section aria-labelledby="whats-new-heading" className="rounded-3xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6">
+        <p id="whats-new-heading" className="text-xs font-bold tracking-[0.15em] text-[#9A6B0A] uppercase">
+          What&apos;s New
+        </p>
+        <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#0F172A]">
+          {whatsNew.map((item) => (
+            <li key={item.date} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
+              <span className="shrink-0 font-bold text-[#0F172A]">{item.date} —</span>
+              <span className="text-slate-700">{item.text}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="printable-flyers-heading">
+        <p className="text-xs font-bold tracking-[0.15em] text-[#003EF7] uppercase">New printable flyers</p>
+        <h2 id="printable-flyers-heading" className="mt-1 text-2xl font-extrabold tracking-tight">
+          How It Works &amp; How to Play flyers
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Big print, plenty of white space, and readable screenshots — ready to print for owners and restaurant tables.
+        </p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {printableFlyers.map((flyer) => (
+            <article
+              key={flyer.file}
+              className="flex min-w-0 flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+            >
+              <div>
+                <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-[#0F172A]">
+                  {flyer.audience}
+                </span>
+                <h3 className="mt-3 text-lg font-extrabold tracking-tight text-[#0F172A]">{flyer.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{flyer.subtitle}</p>
+              </div>
+              <div className="mt-5 flex flex-col gap-2.5 min-[380px]:flex-row">
+                <a
+                  href={downloadFile(flyer.file)}
+                  download={flyer.file}
+                  className={`${primary} min-h-12 flex-1 text-base`}
+                  aria-label={`Download ${flyer.title} (PDF)`}
+                >
+                  <Download size={18} className="shrink-0" aria-hidden="true" />
+                  <span>Download PDF</span>
+                </a>
+                <a
+                  href={downloadFile(flyer.file)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`${secondary} min-h-12`}
+                  aria-label={`View ${flyer.title} (PDF)`}
+                >
+                  View <ExternalLink size={15} aria-hidden="true" />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -266,6 +373,9 @@ export function KitPage() {
           <h2 className="text-xl font-extrabold tracking-tight">Logos &amp; brand images</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             For media coverage, partner pages, and social posts. More images are in the full kit.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            Photo credits: The 10 DineEase demo dish photos and the DineEase brand and sharing images are AI-generated images made with a Google AI image tool (ImageFX / Gemini; exact tool pending confirmation). No real people or real restaurants are pictured.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <img src={kitFile('brand-images/DineEase-Logo-Blue.png')} alt="Blue DineEase logo" className="h-20 w-20" loading="lazy" />

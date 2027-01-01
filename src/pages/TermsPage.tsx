@@ -55,6 +55,9 @@ export function TermsPage() {
             try the software. Bookings and waitlist entries on demo venues are practice only and do not reserve a real
             table.
           </p>
+          <p className="mt-3">
+            Photo credits: The 10 DineEase demo dish photos and the DineEase brand and sharing images are AI-generated images made with a Google AI image tool (ImageFX / Gemini; exact tool pending confirmation). No real people or real restaurants are pictured.
+          </p>
         </section>
 
         <section>

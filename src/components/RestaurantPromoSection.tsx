@@ -62,6 +62,13 @@ export function RestaurantPromoSection({ ctaMode, scrollTargetId = 'signup-form'
         )}
         <p className="text-xs text-slate-500">No credit card · No contract · Walk away anytime</p>
       </div>
+      {ctaMode === 'link' ? (
+        <p className="mt-3 border-t border-slate-100 pt-3 text-sm text-slate-600">
+          <Link to="/kit" className="font-semibold text-[#003EF7] hover:underline">
+            New: free printable flyers in the Owner Kit →
+          </Link>
+        </p>
+      ) : null}
     </section>
   )
 }
