@@ -35,13 +35,37 @@ export function RestaurantPromoSection({ ctaMode, scrollTargetId = 'signup-form'
         guests right at their table.
       </p>
 
-      <BunnyVideo
+      {ctaMode === 'link' ? (
+        <div className="mt-6 mb-6 grid items-start gap-8 lg:grid-cols-2">
+          <div className="min-w-0">
+            <h3 className="mb-4 text-xl font-extrabold tracking-tight text-[#0F172A]">Our 60-second overview</h3>
+            <BunnyVideo
+              guid={BUNNY_VIDEOS.restaurants.guid}
+              title={BUNNY_VIDEOS.restaurants.title}
+              musicCredit={BUNNY_VIDEOS.restaurants.musicCredit}
+              theme="light"
+              
+            />
+          </div>
+          <div className="min-w-0">
+            <h3 className="mb-4 text-xl font-extrabold tracking-tight text-[#0F172A]">See How It Works in 50 Seconds</h3>
+            <BunnyVideo
+              guid={BUNNY_VIDEOS.howItWorks.guid}
+              title={BUNNY_VIDEOS.howItWorks.title}
+              musicCredit={BUNNY_VIDEOS.howItWorks.musicCredit}
+              theme="light"
+            />
+          </div>
+        </div>
+      ) : (
+        <BunnyVideo
         guid={BUNNY_VIDEOS.restaurants.guid}
         title={BUNNY_VIDEOS.restaurants.title}
         musicCredit={BUNNY_VIDEOS.restaurants.musicCredit}
         theme="light"
         className="mt-4"
       />
+      )}
 
       <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         {ctaMode === 'link' ? (

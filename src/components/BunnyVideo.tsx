@@ -16,6 +16,11 @@ export const BUNNY_VIDEOS = {
     title: 'How to Play The Socrates Challenge in 30 Seconds',
     musicCredit: 'Music: "Funkorama" by Kevin MacLeod (incompetech.com), CC BY 4.0.',
   },
+  howItWorks: {
+    guid: '9de9ea87-b132-485b-8290-7e1d7aa1927f',
+    title: 'DineEase - How It Works (50s)',
+    musicCredit: 'Music: "Groove Grove" by Kevin MacLeod (incompetech.com), CC BY 4.0.',
+  },
 } as const
 
 export function bunnyEmbedUrl(guid: string): string {

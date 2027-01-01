@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Download, ExternalLink, Mail, Phone } from 'lucide-react'
-import { BUNNY_VIDEOS, bunnyEmbedUrl } from '../components/BunnyVideo'
+import { BUNNY_VIDEOS, BunnyVideo, bunnyEmbedUrl } from '../components/BunnyVideo'
 import { appBase } from '../lib/api'
 
 // Anchored to the app root so links work from both /kit and /kit/.
@@ -44,6 +44,10 @@ const printableFlyers: PrintableFlyer[] = [
 ]
 
 const whatsNew = [
+  {
+    date: 'Jan 1, 2027',
+    text: 'New: 50-second How It Works video.',
+  },
   {
     date: 'Jan 1, 2027',
     text: 'New downloads: DineEase How It Works flyers (portrait & landscape) and The Socrates Challenge How to Play flyers.',
@@ -206,13 +210,30 @@ export function KitPage() {
         </div>
       </section>
 
+      <section aria-labelledby="how-it-works-video-heading" className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <p className="text-xs font-bold tracking-[0.15em] text-[#003EF7] uppercase">New video</p>
+        <h2 id="how-it-works-video-heading" className="mt-1 text-2xl font-extrabold tracking-tight">
+          See How It Works in 50 Seconds
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-slate-600">
+          Sign up, add your menu, and start taking reservations. It's free, and there's nothing to install.
+        </p>
+        <BunnyVideo
+          guid={BUNNY_VIDEOS.howItWorks.guid}
+          title={BUNNY_VIDEOS.howItWorks.title}
+          musicCredit={BUNNY_VIDEOS.howItWorks.musicCredit}
+          theme="light"
+          className="mx-auto mt-6 max-w-4xl"
+        />
+      </section>
+
       <section aria-labelledby="whats-new-heading" className="rounded-3xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6">
         <p id="whats-new-heading" className="text-xs font-bold tracking-[0.15em] text-[#9A6B0A] uppercase">
           What&apos;s New
         </p>
         <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#0F172A]">
           {whatsNew.map((item) => (
-            <li key={item.date} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
+            <li key={item.date + item.text} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
               <span className="shrink-0 font-bold text-[#0F172A]">{item.date} —</span>
               <span className="text-slate-700">{item.text}</span>
             </li>
